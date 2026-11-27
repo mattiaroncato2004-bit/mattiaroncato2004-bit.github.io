@@ -104,6 +104,16 @@ function setupMethod(lenis) {
     if (res === 'release-up') unlock();
   };
   // gestures are timed by when the input happened (event.timeStamp), not by when a busy page got to it
+  // menu links always work: they release the ring; 'Experiments' lands on the finished experiment
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a) return;
+    if (ctrl.locked) { ctrl.release(); unlock(); }
+    if (a.getAttribute('href') === '#experiment') {
+      e.preventDefault();
+      const ex = $('experiment'); window.scrollTo(0, ex.offsetTop + ex.offsetHeight - innerHeight); lenis?.scrollTo(ex.offsetTop + ex.offsetHeight - innerHeight, { immediate: true, force: true });
+    }
+  });
   const input = (dy, ts) => { const before = ctrl.index; handle(ctrl.onDelta(dy, ts), before); };
   addEventListener('wheel', e => { if (!ctrl.locked) return; e.preventDefault(); input(e.deltaY * (e.deltaMode === 1 ? 16 : 1), e.timeStamp); }, { passive: false });
   let ty = null;

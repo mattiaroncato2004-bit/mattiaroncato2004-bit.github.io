@@ -11,6 +11,9 @@ export class RingController {
     this.lastT = tMs; this.acc = 0; this.fired = true; this.lastAbs = 0; this.peak = 0;
   }
 
+  // the menu takes the page elsewhere: let go
+  release() { this.locked = false; }
+
   onDelta(dy, tMs) {
     if (!this.locked) return null;
     const abs = Math.abs(dy);

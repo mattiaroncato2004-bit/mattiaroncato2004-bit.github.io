@@ -33,3 +33,5 @@ test('a new swipe during the momentum of the last one counts at once', () => {
   const b = momentum(r, a.t);                // the next swipe starts 16 ms after the last tail event, well inside the 250 ms gap
   assert.deepEqual([...a.res, ...b.res], ['step', 'step']); assert.equal(r.index, 2);
 });
+
+test('release() unlocks, for the menu', () => { const r = fresh(); r.release(); assert.equal(r.locked, false); assert.equal(r.onDelta(500, 9999), null); });
