@@ -9,6 +9,8 @@ import { renderKeyword, underline } from './ui/keyword.js';
 import { drawPlico, drawMantide } from './work/sketches.js';
 
 const mobile = matchMedia('(max-width: 760px)').matches;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;   // everything drawn in its final state, nothing pins
+if (reduce) document.documentElement.classList.add('reduce');
 const $ = id => document.getElementById(id);
 
 async function loadImage(src) {
@@ -21,6 +23,7 @@ async function loadImage(src) {
 // 0 at the top of the page, 1 when the experiment's sticky screen is about to leave
 function passageProgress() {
   const e = $('experiment'), end = e.offsetTop + e.offsetHeight - innerHeight;
+  if (reduce) return { p: scrollY > innerHeight * 0.5 ? 1 : 0, visible: scrollY < end + innerHeight };
   return { p: clamp01(scrollY / end), visible: scrollY < end + innerHeight };
 }
 
@@ -33,10 +36,10 @@ async function boot() {
   const grid = mobile ? 64 : 96;
   const beads = extractBeads(await loadImage('assets/portrait.png'), { grid });
   const { kept, edge } = tear(beads, { seed: 7, maxRows: Math.round(grid * 0.11) });
-  const stage = new Stage($('stage'), { beads: kept, edge, grid, theme: currentTheme(), mobile });
+  const stage = new Stage($('stage'), { beads: kept, edge, grid, theme: currentTheme(), mobile, still: reduce });
   placeReadouts(stage);
 
-  const lenis = window.Lenis ? new window.Lenis({ lerp: 0.09 }) : null;
+  const lenis = window.Lenis && !reduce ? new window.Lenis({ lerp: 0.09 }) : null;
   addEventListener('resize', () => { stage.layout(); placeReadouts(stage); });
   addEventListener('pointermove', e => stage.setPointer(e.clientX, e.clientY));
   document.documentElement.addEventListener('pointerleave', () => stage.setPointer(null));
@@ -50,11 +53,13 @@ async function boot() {
     const { p, visible } = passageProgress();
     if (visible) {
       stage.render(p, t);
-      const s = stage.shift || 0;
+      const s = reduce ? 1 : stage.shift || 0;
       say.textContent = `+${(0.66 * s).toFixed(2)}`; dO.textContent = `+${(0.36 * s).toFixed(2)}`;
-      readout.style.opacity = clamp01((p - 0.6) / 0.08);
-      heroText.forEach(el => { el.style.opacity = 1 - clamp01(p / 0.08); });
-      expText.forEach(el => { el.style.opacity = clamp01((p - 0.3) / 0.08); });
+      if (!reduce) {
+        readout.style.opacity = clamp01((p - 0.6) / 0.08);
+        heroText.forEach(el => { el.style.opacity = 1 - clamp01(p / 0.08); });
+        expText.forEach(el => { el.style.opacity = clamp01((p - 0.3) / 0.08); });
+      }
     }
     method.frame(t); work.frame();
     requestAnimationFrame(frame);
@@ -66,7 +71,8 @@ async function boot() {
 function setupMethod(lenis) {
   const sec = $('method'), qName = $('q-name'), qText = $('q-text'), note = $('loop-note');
   const ctrl = new RingController({}), view = new RingView($('ring'), currentTheme());
-  const leader = () => { const q = document.querySelector('.method-q').getBoundingClientRect(), s = sec.getBoundingClientRect(); return Math.min(q.right, q.left + 420) - s.left + 16; };
+  if (reduce) view.t0 = -1e9;
+  const leader = () => { if (reduce || mobile) return null; const q = document.querySelector('.method-q').getBoundingClientRect(), s = sec.getBoundingClientRect(); return Math.min(q.right, q.left + 420) - s.left + 16; };
   view.layout(leader());
   addEventListener('resize', () => view.layout(leader()));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { view.setTheme(currentTheme()); show(ctrl.index, false); });
@@ -112,6 +118,7 @@ function setupMethod(lenis) {
   return {
     frame(t) {
       const y = scrollY, T = top();
+      if (reduce) { const r = sec.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) view.draw(0, t); return; }
       if (!ctrl.locked) {
         // only a scroll that arrives at the ring pins it; a jump that lands far past it (the menu) goes through
         const near = innerHeight * 0.6, jumped = Math.abs(y - lastY) > near;
@@ -145,7 +152,7 @@ function setupWork() {
       for (const it of items) {
         const r = it.canvas.getBoundingClientRect();
         if (r.bottom < 0 || r.top > innerHeight) continue;
-        const p = clamp01((innerHeight - r.top) / (innerHeight * 0.85));
+        const p = reduce ? 1 : clamp01((innerHeight - r.top) / (innerHeight * 0.85));
         if (p > 0.3 && !it.marked) { it.marked = true; underline(it.kw, palette(currentTheme()).accents[+it.kw.dataset.accent]); }
         if (Math.abs(p - it.last) < 0.001) continue;
         it.last = p;

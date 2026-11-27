@@ -13,8 +13,9 @@ export class RingView {
     this.W = r.width; this.H = r.height; this.dpr = dpr; this.leaderX = leaderX;
     this.canvas.width = Math.round(r.width * dpr); this.canvas.height = Math.round(r.height * dpr);
     const s = Math.min(r.width / 1440, r.height / 810), narrow = r.width < 760;
-    this.C = narrow ? [r.width * 0.5, r.height * 0.36] : [r.width * 0.653, r.height * 0.5];
-    this.RX = (narrow ? 130 : 200) * Math.max(s, narrow ? 0.9 : 0.6); this.RY = this.RX * 1.31; this.ROT = -0.10;
+    this.narrow = narrow;
+    this.C = narrow ? [r.width * 0.5, r.height * 0.47] : [r.width * 0.653, r.height * 0.5];
+    this.RX = narrow ? Math.min(r.width * 0.29, 118) : 200 * Math.max(s, 0.6); this.RY = this.RX * 1.31; this.ROT = -0.10;
   }
 
   P(r, th) { return ellipsePoint(this.C, this.RX, this.RY, this.ROT, r, th); }
@@ -44,7 +45,7 @@ export class RingView {
       const tk = line(this.P(0.93 - 0.05 * near, th), this.P(1.07 + 0.05 * near, th), 10), tw = 1.4 + 1.8 * near;
       fillTaper(ctx, tk, tw, flat, pal.ink, (0.55 + 0.4 * near) * u * (1 - near));
       if (near > 0.01) fillTaper(ctx, tk, tw, flat, pal.accents[st.accent], 0.95 * u * near);
-      const lab = this.P(1.22, th), txt = `${i + 1}  ${st.name}`, w = ctx.measureText(txt).width;
+      const lab = this.P(1.22, th), txt = this.narrow ? String(i + 1) : `${i + 1}  ${st.name}`, w = ctx.measureText(txt).width;   // on a phone only the number: the name is under the ring
       const lx = lab[0] < C[0] - 30 ? lab[0] - w - 8 : lab[0] > C[0] + 30 ? lab[0] + 8 : lab[0] - w / 2, la = u * (1 - near) * 0.6;
       if (la > 0.01) { ctx.globalAlpha = la; ctx.fillStyle = pal.bg; ctx.fillRect(lx - 6, lab[1] - 11, w + 12, 22); ctx.fillStyle = pal.ink; ctx.fillText(txt, lx, lab[1] + 5); ctx.globalAlpha = 1; }
     });

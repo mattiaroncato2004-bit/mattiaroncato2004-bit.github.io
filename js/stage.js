@@ -10,16 +10,16 @@ import { clamp01, easeInOutCubic } from './lib/geom.js';
 const D = [0.66, 0.36];   // Webb & Sheeran (2006): change in intention, change in behaviour
 
 export class Stage {
-  constructor(canvas, { beads, edge, grid, theme, mobile = false }) {
+  constructor(canvas, { beads, edge, grid, theme, mobile = false, still = false }) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d');
-    this.grid = grid; this.theme = theme; this.mobile = mobile;
+    this.grid = grid; this.theme = theme; this.mobile = mobile; this.still = still;
     this.src = beads; this.edgeSrc = edge;
     this.pointer = null; this.last = 0;
     this.layout();
   }
 
   setTheme(theme) { this.theme = theme; }
-  setPointer(x, y) { this.pointer = x == null ? null : { x, y }; }
+  setPointer(x, y) { this.pointer = x == null || this.still ? null : { x, y }; }
 
   layout() {
     const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
@@ -36,12 +36,13 @@ export class Stage {
     });
     const edge = this.edgeSrc.map(p => ({ x: X0 + (p.x + 0.5) * cell, y: Y0 + (p.y + 1) * cell }));
     this.strands = makeStrands(this.mobile ? edge.filter((_, i) => i % 2 === 0) : edge, { seed: 11, maxLen: this.mobile ? 40 : 70, seg: 6.6 * k });
+    if (this.still) for (let i = 0; i < 240; i++) stepStrands(this.strands, 1 / 60, null, i / 60);   // let the fringe settle, then it stays still
     this.layoutExperiment();
   }
 
   layoutExperiment() {
     const W = this.W, H = this.H, k2 = Math.min(1.4, Math.max(0.55, Math.min(W / 1440, H / 810)));
-    const X = this.mobile ? W * 0.5 : W * 0.54, SD = Math.min(W * (this.mobile ? 0.12 : 0.085), 120 * k2), h = Math.min(H * 0.2, 150 * k2);
+    const X = this.mobile ? W * 0.55 : W * 0.54, SD = Math.min(W * (this.mobile ? 0.13 : 0.085), 120 * k2), h = Math.min(H * (this.mobile ? 0.15 : 0.2), 150 * k2);
     this.exp = { X, SD, k2, bands: [0, 1].map(i => ({ base: H * (i ? 0.83 : 0.5), h, d: D[i] })) };
     const n = Math.min(this.mobile ? 160 : 280, Math.floor(this.beads.length / 4.5));
     this.slots = [];
@@ -57,7 +58,7 @@ export class Stage {
 
   lightAt(t) {
     if (this.pointer) return this.pointer;
-    const c = this.box, s = t / 1000;
+    const c = this.box, s = this.still ? 2 : t / 1000;
     return { x: c.x + c.w / 2 + Math.cos(s * 0.55) * c.w * 0.4, y: c.y + c.h * 0.42 + Math.sin(s * 0.8) * c.h * 0.3 };
   }
 
@@ -78,7 +79,7 @@ export class Stage {
     };
 
     // fringe: threads first, beads on them
-    if (fringeAlpha > 0) stepStrands(this.strands, dt, f > 0 ? null : this.pointer, t / 1000);
+    if (fringeAlpha > 0 && !this.still) stepStrands(this.strands, dt, f > 0 ? null : this.pointer, t / 1000);
     for (const S of fringeAlpha > 0 ? this.strands : []) {
       const P = S.pts, n = P.length - 1;
       ctx.globalAlpha = S.alpha * fringeAlpha; ctx.strokeStyle = theme === 'dark' ? 'rgba(230,225,215,.28)' : 'rgba(30,30,32,.35)'; ctx.lineWidth = 0.7;
