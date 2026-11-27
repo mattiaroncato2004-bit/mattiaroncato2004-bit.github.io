@@ -5,7 +5,8 @@ import { clamp01 } from './lib/geom.js';
 import { RingController } from './method/ring.js';
 import { RingView } from './method/ringView.js';
 import { STEPS, LOOP_NOTE } from './method/steps.js';
-import { renderKeyword } from './ui/keyword.js';
+import { renderKeyword, underline } from './ui/keyword.js';
+import { drawPlico, drawMantide } from './work/sketches.js';
 
 const mobile = matchMedia('(max-width: 760px)').matches;
 const $ = id => document.getElementById(id);
@@ -41,7 +42,7 @@ async function boot() {
   document.documentElement.addEventListener('pointerleave', () => stage.setPointer(null));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => stage.setTheme(currentTheme()));
 
-  const method = setupMethod(lenis);
+  const method = setupMethod(lenis), work = setupWork();
   const say = $('v-say'), dO = $('v-do'), readout = document.querySelector('.exp-readout');
   const heroText = document.querySelectorAll('#hero > *'), expText = document.querySelectorAll('.exp-text, .exp-source');
   const frame = t => {
@@ -55,7 +56,7 @@ async function boot() {
       heroText.forEach(el => { el.style.opacity = 1 - clamp01(p / 0.08); });
       expText.forEach(el => { el.style.opacity = clamp01((p - 0.3) / 0.08); });
     }
-    method.frame(t);
+    method.frame(t); work.frame();
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
@@ -112,7 +113,10 @@ function setupMethod(lenis) {
     frame(t) {
       const y = scrollY, T = top();
       if (!ctrl.locked) {
-        if (lastY < T && y >= T) lock('above');
+        // only a scroll that arrives at the ring pins it; a jump that lands far past it (the menu) goes through
+        const near = innerHeight * 0.6, jumped = Math.abs(y - lastY) > near;
+        if (jumped) { if (Math.abs(y - T) < 2) lock('above'); }   // the menu's 'Paper' link lands on the ring: start at step 1
+        else if (lastY < T && y >= T) lock('above');
         else if (lastY > T && y <= T) lock('below');
       } else if (Math.abs(y - T) > 1) window.scrollTo(0, T);
       lastY = scrollY;
@@ -125,3 +129,29 @@ function setupMethod(lenis) {
 }
 
 boot();
+
+// Each work's sketch draws itself as the work comes on screen (and undraws when scrolling back).
+function setupWork() {
+  const items = [['sk-plico', drawPlico], ['sk-mantide', drawMantide]].map(([id, draw]) => {
+    const canvas = $(id), article = canvas.closest('.work-item');
+    return { canvas, draw, ctx: canvas.getContext('2d'), kw: article.querySelector('.kw'), last: -1, w: 0, marked: false };
+  });
+  const size = it => { const r = it.canvas.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); it.w = r.width; it.h = r.height; it.dpr = dpr; it.canvas.width = Math.round(r.width * dpr); it.canvas.height = Math.round(r.height * dpr); it.last = -1; };
+  items.forEach(size);
+  addEventListener('resize', () => items.forEach(size));
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => items.forEach(it => { it.last = -1; }));
+  return {
+    frame() {
+      for (const it of items) {
+        const r = it.canvas.getBoundingClientRect();
+        if (r.bottom < 0 || r.top > innerHeight) continue;
+        const p = clamp01((innerHeight - r.top) / (innerHeight * 0.85));
+        if (p > 0.3 && !it.marked) { it.marked = true; underline(it.kw, palette(currentTheme()).accents[+it.kw.dataset.accent]); }
+        if (Math.abs(p - it.last) < 0.001) continue;
+        it.last = p;
+        it.ctx.setTransform(it.dpr, 0, 0, it.dpr, 0, 0); it.ctx.clearRect(0, 0, it.w, it.h);
+        it.draw(it.ctx, it.w, it.h, p, palette(currentTheme()), currentTheme());
+      }
+    },
+  };
+}

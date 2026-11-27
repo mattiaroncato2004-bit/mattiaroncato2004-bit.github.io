@@ -1,11 +1,11 @@
 // Colour tokens, shared by CSS (mirrored in css/site.css) and canvas drawing.
 const LIGHT = {
-  bg: '#FAFAF8', ink: '#161616', grey: '#aaa69d', soft: '#c3c0b8',
+  bg: '#FAFAF8', ink: '#161616', grey: '#aaa69d', soft: '#c3c0b8', mute: '#85857f',
   // beetroot, saffron, herb, sea, borage, tomato
   accents: ['#8A2D52', '#B07010', '#55802A', '#2C6E8C', '#5B4A9B', '#D2462A'],
 };
 const DARK = {
-  bg: '#0b0b0c', ink: '#ece9e2', grey: '#5f5b55', soft: '#45423e',
+  bg: '#0b0b0c', ink: '#ece9e2', grey: '#5f5b55', soft: '#45423e', mute: '#8f8c86',
   accents: ['#D27C9D', '#E0A64A', '#8DBA5C', '#6FAFCC', '#A497DD', '#F07A5C'],
 };
 

@@ -32,3 +32,16 @@ test('the ring turns one step per gesture, closes the loop, then the page moves 
   const workTop = await page.evaluate(() => document.getElementById('work').getBoundingClientRect().top);
   expect(workTop).toBeLessThan(await page.evaluate(() => innerHeight));
 });
+
+test('jumping with the menu past the method does not get stuck on the ring', async ({ page }) => {
+  await page.goto('/');
+  await page.waitForFunction(() => document.querySelector('#stage')?.dataset.box);
+  await page.click('nav a[href="#contact"]');
+  await page.waitForTimeout(1200);
+  const top = await page.evaluate(() => document.getElementById('contact').getBoundingClientRect().top);
+  expect(top).toBeLessThan(await page.evaluate(() => innerHeight * 0.5));
+  await page.click('nav a[href="#method"]');
+  await page.waitForTimeout(1200);
+  await expect(page.locator('#q-name')).toHaveText('Step 1 · Frame the question');
+  expect(Math.abs(await page.evaluate(() => document.getElementById('method').getBoundingClientRect().top))).toBeLessThan(4);
+});

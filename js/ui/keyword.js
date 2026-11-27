@@ -9,8 +9,14 @@ export function renderKeyword(el, question, key, colour) {
   el.textContent = '';
   el.append(before);
   const span = document.createElement('span'); span.className = 'kw-mark'; span.style.color = colour; span.textContent = k;
+  el.append(span, after);
+  underline(span, colour);
+}
+
+// a marker stroke under a span: thick at the start, thin at the end, slightly rising; it draws itself
+export function underline(span, colour) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  span.append(svg); el.append(span, after);
+  span.classList.add('kw-mark'); span.append(svg);
   requestAnimationFrame(() => {
     const W = span.offsetWidth + 10, H = 16, top = [], bot = [];
     for (let j = 0; j <= 40; j++) { const t = j / 40, x = 2 + t * W, y = 10 - 3.5 * t + 1.2 * Math.sin(Math.PI * t), w = (3.4 * (1 - t) + 0.6) / 2; top.push([x, y - w]); bot.push([x, y + w]); }
