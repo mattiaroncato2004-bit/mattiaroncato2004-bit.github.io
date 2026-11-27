@@ -36,3 +36,7 @@ test('easing ends and clamp', () => {
   for (const f of [smoothstep5, easeInOutCubic]) { assert.equal(f(0), 0); assert.equal(f(1), 1); }
   assert.equal(clamp01(-2), 0); assert.equal(clamp01(3), 1);
 });
+
+test('a stroke that has not started yet draws nothing', () => {
+  assert.deepEqual(taperPolygon(line([0, 0], [100, 0], 50), 4, flat, 0), []);
+});

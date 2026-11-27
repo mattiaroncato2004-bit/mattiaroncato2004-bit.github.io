@@ -45,7 +45,7 @@ export function gaussCurve(x0, x1, mu, sd, base, h, n) {
 // closed outline of a stroke whose width follows profile(t); upto draws only the first part
 export function taperPolygon(pts, wmax, profile, upto = 1) {
   const n = pts.length;
-  if (n < 2) return [];
+  if (n < 2 || upto <= 0) return [];
   const m = Math.max(2, Math.min(n, Math.floor(n * upto)));
   const L = [], R = [];
   for (let i = 0; i < m; i++) {
