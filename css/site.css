@@ -57,7 +57,7 @@ main { position: relative; z-index: 1; }
 .exp-source { position: absolute; left: var(--pad); bottom: 32px; right: var(--pad); }
 
 /* method */
-#method { display: grid; grid-template-columns: minmax(280px, 34%) 1fr; align-items: center; }
+#method { background: var(--bg); display: grid; grid-template-columns: minmax(280px, 34%) 1fr; align-items: center; }
 #ring { position: absolute; inset: 0; width: 100%; height: 100%; }
 .method-text { position: relative; padding: 96px 0; }
 .method-text .statement { margin-top: 26px; }
