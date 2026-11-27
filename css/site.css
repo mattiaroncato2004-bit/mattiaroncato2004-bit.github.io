@@ -58,12 +58,15 @@ main { position: relative; z-index: 1; }
 .exp-source { position: absolute; left: var(--pad); bottom: 32px; right: var(--pad); }
 
 /* method */
-#method { background: var(--bg); display: grid; grid-template-columns: minmax(280px, 34%) 1fr; align-items: center; }
+#method { height: 100vh; overflow: hidden; background: var(--bg); display: grid; grid-template-columns: minmax(280px, 34%) 1fr; align-items: center; }
 #ring { position: absolute; inset: 0; width: 100%; height: 100%; }
 .method-text { position: relative; padding: 96px 0; }
 .method-text .statement { margin-top: 26px; }
 .method-q { margin-top: 18vh; min-height: 180px; }
 .method-q .question { font-weight: 200; font-size: clamp(22px, 1.9vw, 26px); line-height: 1.32; margin-top: 12px; max-width: 400px; }
+.kw-mark { position: relative; font-weight: 300; white-space: nowrap; }
+.kw-mark svg { position: absolute; left: -5px; bottom: -9px; overflow: visible; pointer-events: none; }
+#q-name, #q-text { transition: opacity .7s ease; }
 .loop-note { font-size: 15px; line-height: 1.4; color: var(--a0); margin-top: 18px; max-width: 380px; opacity: 0; transition: opacity .9s ease; }
 .method-list { display: none; }
 .method-foot { margin-top: 40px; display: flex; gap: 2em; align-items: baseline; }
