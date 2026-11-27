@@ -20,3 +20,16 @@ test('scrolling up turns back one step', () => { const r = fresh(); flick(r, 0);
 test('entering from below starts at step 6', () => { const r = new RingController({}); r.enter('below', 0); assert.equal(r.index, 5); });
 test('the gesture that brought the page in does not also turn the ring', () => { const r = new RingController({}); r.enter('above', 0); assert.deepEqual(flick(r, 8), []); assert.equal(r.index, 0); });
 test('unlocked controller ignores input', () => { const r = new RingController({}); assert.equal(r.onDelta(500, 0), null); });
+
+// a real trackpad flick: deltas rise quickly, then momentum decays for about a second
+const momentum = (r, t0, peak = 60) => { const out = []; let t = t0;
+  for (const d of [8, 20, 40, peak]) { out.push(r.onDelta(d, t)); t += 16; }
+  for (let d = peak; d > 1; d *= 0.93) { out.push(r.onDelta(d * (1 + 0.08 * Math.sin(t)), t)); t += 16; }
+  return { res: out.filter(Boolean), t }; };
+
+test('a decaying momentum flick, even with jitter, is one step', () => { const r = fresh(); assert.deepEqual(momentum(r, 0).res, ['step']); assert.equal(r.index, 1); });
+test('a new swipe during the momentum of the last one counts at once', () => {
+  const r = fresh(); const a = momentum(r, 0);
+  const b = momentum(r, a.t);                // the next swipe starts 16 ms after the last tail event, well inside the 250 ms gap
+  assert.deepEqual([...a.res, ...b.res], ['step', 'step']); assert.equal(r.index, 2);
+});

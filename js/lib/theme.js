@@ -25,5 +25,7 @@ export function contrast(a, b) {
 }
 
 export function currentTheme() {
+  const forced = typeof document !== 'undefined' && document.documentElement.dataset.theme;
+  if (forced === 'light' || forced === 'dark') return forced;
   return typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }

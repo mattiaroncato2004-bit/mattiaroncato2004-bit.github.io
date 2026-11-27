@@ -25,6 +25,6 @@ export function underline(span, colour) {
     const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
     path.setAttribute('d', 'M' + pts.join(' L') + ' Z'); path.setAttribute('fill', colour); svg.append(path);
     svg.style.clipPath = 'inset(0 100% 0 0)'; svg.getBoundingClientRect();
-    svg.style.transition = 'clip-path .8s cubic-bezier(.6,0,.2,1) .35s'; svg.style.clipPath = 'inset(0 0 0 0)';
+    svg.style.transition = 'clip-path .6s cubic-bezier(.6,0,.2,1) .15s'; svg.style.clipPath = 'inset(0 0 0 0)';
   });
 }

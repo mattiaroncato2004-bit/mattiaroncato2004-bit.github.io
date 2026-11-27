@@ -10,12 +10,18 @@
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #0b0b0c; --ink: #ece9e2; --grey: #5f5b55; --mute: #8f8c86;
     --a0: #D27C9D; --a1: #E0A64A; --a2: #8DBA5C; --a3: #6FAFCC; --a4: #A497DD; --a5: #F07A5C;
     color-scheme: dark;
   }
 }
+
+:root[data-theme="dark"] {
+    --bg: #0b0b0c; --ink: #ece9e2; --grey: #5f5b55; --mute: #8f8c86;
+    --a0: #D27C9D; --a1: #E0A64A; --a2: #8DBA5C; --a3: #6FAFCC; --a4: #A497DD; --a5: #F07A5C;
+    color-scheme: dark;
+  }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { background: var(--bg); }
@@ -66,7 +72,7 @@ main { position: relative; z-index: 1; }
 .method-q .question { font-weight: 200; font-size: clamp(22px, 1.9vw, 26px); line-height: 1.32; margin-top: 12px; max-width: 400px; }
 .kw-mark { position: relative; font-weight: 300; white-space: nowrap; }
 .kw-mark svg { position: absolute; left: -5px; bottom: -9px; overflow: visible; pointer-events: none; }
-#q-name, #q-text { transition: opacity .7s ease; }
+#q-name, #q-text { transition: opacity .35s ease; }
 .loop-note { font-size: 15px; line-height: 1.4; color: var(--a0); margin-top: 18px; max-width: 380px; opacity: 0; transition: opacity .9s ease; }
 .method-list { display: none; list-style: none; margin-top: 36px; max-width: 460px; }
 .method-list li { font-weight: 200; font-size: 18px; line-height: 1.35; margin-bottom: 16px; }

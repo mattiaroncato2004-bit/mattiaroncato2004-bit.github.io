@@ -83,7 +83,7 @@ function setupMethod(lenis) {
     const apply = () => { qName.textContent = `Step ${i + 1} · ${st.name}`; renderKeyword(qText, st.question, st.key, colour); qName.style.opacity = qText.style.opacity = 1; };
     shown = i; clearTimeout(timer);
     if (!animate) return apply();
-    qName.style.opacity = qText.style.opacity = 0; timer = setTimeout(apply, 380);
+    qName.style.opacity = qText.style.opacity = 0; timer = setTimeout(apply, 150);
   };
   show(0, false);
 
@@ -128,7 +128,7 @@ function setupMethod(lenis) {
       } else if (Math.abs(y - T) > 1) window.scrollTo(0, T);
       lastY = scrollY;
       const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 1 / 60; lastT = t;
-      const a = 1 - Math.exp(-dt * 5.5); s1 += (target - s1) * a; pos += (s1 - pos) * a;
+      const a = 1 - Math.exp(-dt * 10); s1 += (target - s1) * a; pos += (s1 - pos) * a;
       const r = sec.getBoundingClientRect();
       if (r.bottom > 0 && r.top < innerHeight) view.draw(pos, t);
     },
