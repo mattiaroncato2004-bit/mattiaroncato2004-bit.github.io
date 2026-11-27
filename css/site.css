@@ -46,12 +46,13 @@ main { position: relative; z-index: 1; }
 .hero-role { position: absolute; left: var(--pad); bottom: 46px; }
 .hero-avail { position: absolute; right: var(--pad); bottom: 46px; }
 
-/* experiment */
-#experiment { padding-top: 96px; }
+/* experiment: a tall section, its screen sticks while the passage plays */
+#experiment { height: 300vh; }
+.exp-sticky { position: sticky; top: 0; height: 100vh; padding: 96px var(--pad) 0; }
 .exp-text .statement { margin-top: 26px; }
-.exp-readout { position: absolute; right: var(--pad); top: 0; bottom: 0; width: 220px; }
+.exp-readout { position: absolute; right: var(--pad); top: 0; bottom: 0; width: 220px; opacity: 0; }
 .readout { position: absolute; left: 0; }
-.readout[data-band="0"] { top: 31%; } .readout[data-band="1"] { top: 64%; }
+
 .readout .value { font-weight: 200; font-size: clamp(36px, 3.5vw, 50px); margin-top: 4px; }
 .readout[data-band="0"] .value { color: var(--ink); } .readout[data-band="1"] .value { color: var(--a2); }
 .exp-source { position: absolute; left: var(--pad); bottom: 32px; right: var(--pad); }

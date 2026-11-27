@@ -2,6 +2,12 @@
 import { makeStrands, stepStrands } from './hero/fringe.js';
 import { beadSprite, accentSprite, glintSprite } from './lib/draw.js';
 import { palette } from './lib/theme.js';
+import { peoplePlot } from './experiment/dist.js';
+import { assignTargets, beadPosition } from './experiment/morph.js';
+import { drawCurves } from './experiment/curves.js';
+import { clamp01, easeInOutCubic } from './lib/geom.js';
+
+const D = [0.66, 0.36];   // Webb & Sheeran (2006): change in intention, change in behaviour
 
 export class Stage {
   constructor(canvas, { beads, edge, grid, theme, mobile = false }) {
@@ -30,7 +36,24 @@ export class Stage {
     });
     const edge = this.edgeSrc.map(p => ({ x: X0 + (p.x + 0.5) * cell, y: Y0 + (p.y + 1) * cell }));
     this.strands = makeStrands(this.mobile ? edge.filter((_, i) => i % 2 === 0) : edge, { seed: 11, maxLen: this.mobile ? 40 : 70, seg: 6.6 * k });
+    this.layoutExperiment();
   }
+
+  layoutExperiment() {
+    const W = this.W, H = this.H, k2 = Math.min(1.4, Math.max(0.55, Math.min(W / 1440, H / 810)));
+    const X = this.mobile ? W * 0.5 : W * 0.54, SD = Math.min(W * (this.mobile ? 0.12 : 0.085), 120 * k2), h = Math.min(H * 0.2, 150 * k2);
+    this.exp = { X, SD, k2, bands: [0, 1].map(i => ({ base: H * (i ? 0.83 : 0.5), h, d: D[i] })) };
+    const n = Math.min(this.mobile ? 160 : 280, Math.floor(this.beads.length / 4.5));
+    this.slots = [];
+    this.exp.bands.forEach((B, i) => ['before', 'after'].forEach((group, g) => {
+      for (const p of peoplePlot({ n, mean: 0, sd: SD, seed: 1 + i * 2 + g })) this.slots.push({ x: X + p.x, y: B.base - p.f * B.h, band: i, group });
+    }));
+    const map = assignTargets(this.beads, this.slots, 5);
+    this.beads.forEach((b, i) => { b.slot = map.has(i) ? map.get(i) : -1; b.delay = (Math.sin(i * 91.7) * 43758.5453 % 1 + 1) % 1; });
+  }
+
+  // geometry the page needs to place the numbers next to the curves
+  bandTops() { return this.exp.bands.map(B => B.base - B.h); }
 
   lightAt(t) {
     if (this.pointer) return this.pointer;
@@ -43,6 +66,9 @@ export class Stage {
     const { ctx, dpr, theme } = this, pal = palette(theme), light = this.lightAt(t), glint = glintSprite();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, this.W, this.H);
+    const f = clamp01(progress / 0.38);                         // flight of the crowd
+    this.shift = easeInOutCubic(clamp01((progress - 0.72) / 0.2)); // the 'after' group slides by d
+    const fringeAlpha = clamp01(1 - f * 1.6);
     const R = 170 * this.k, boost = theme === 'dark' ? 2 : 0.9;
     const shine = (x, y, r, a) => {
       const dx = light.x - x, dy = light.y - y, d = Math.hypot(dx, dy), f = 1 - d / R;
@@ -52,10 +78,10 @@ export class Stage {
     };
 
     // fringe: threads first, beads on them
-    stepStrands(this.strands, dt, this.pointer, t / 1000);
-    for (const S of this.strands) {
+    if (fringeAlpha > 0) stepStrands(this.strands, dt, f > 0 ? null : this.pointer, t / 1000);
+    for (const S of fringeAlpha > 0 ? this.strands : []) {
       const P = S.pts, n = P.length - 1;
-      ctx.globalAlpha = S.alpha; ctx.strokeStyle = theme === 'dark' ? 'rgba(230,225,215,.28)' : 'rgba(30,30,32,.35)'; ctx.lineWidth = 0.7;
+      ctx.globalAlpha = S.alpha * fringeAlpha; ctx.strokeStyle = theme === 'dark' ? 'rgba(230,225,215,.28)' : 'rgba(30,30,32,.35)'; ctx.lineWidth = 0.7;
       ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y); for (let k = 1; k <= n; k++) ctx.lineTo(P[k].x, P[k].y); ctx.stroke();
       for (let k = 1; k <= n; k++) {
         const last = k === n, h = Math.sin((S.seed * 53 + k) * 12.9898) * 43758.5453 % 1;
@@ -65,9 +91,11 @@ export class Stage {
         let spr;
         if (last && S.accent != null) spr = accentSprite(pal.accents[S.accent]);
         else { const m = Math.abs(Math.sin((S.seed * 31 + k) * 78.233) * 43758.5453 % 1); spr = beadSprite(m < 0.3 ? 'ceramic' : m < 0.42 ? 'glass' : 'metal', theme); }
-        ctx.globalAlpha = 1; ctx.drawImage(spr, p.x - r, p.y - r, 2 * r, 2 * r);
+        ctx.globalAlpha = fringeAlpha; ctx.drawImage(spr, p.x - r, p.y - r, 2 * r, 2 * r);
       }
     }
+
+    if (f > 0) { this.renderCrowd(f, progress, pal, light, glint); return; }
 
     // portrait beads: the cursor pushes them, they spring home
     const RP = 50 * this.k, p = this.pointer;
@@ -82,5 +110,23 @@ export class Stage {
       if (b.material === 'metal') shine(b.x, b.y, r, 0.35 + 0.65 * a);
     }
     ctx.globalAlpha = 1;
+  }
+
+  renderCrowd(f, progress, pal, light, glint) {
+    const { ctx, theme, exp } = this, dotR = 2.3 * exp.k2;
+    const before = beadSprite('ceramic', theme), after = beadSprite('metal', theme);
+    for (const b of this.beads) {
+      b.x = b.hx; b.y = b.hy; b.vx = b.vy = 0;
+      const s = b.slot >= 0 ? this.slots[b.slot] : null;
+      const target = s && { x: s.x + (s.group === 'after' ? exp.bands[s.band].d * exp.SD * this.shift : 0), y: s.y };
+      const q = beadPosition(b, target, f);
+      if (q.alpha <= 0.01) continue;
+      const pres = theme === 'dark' ? Math.pow(b.tone, 0.8) : Math.pow(1 - b.tone, 0.7);
+      const r0 = this.cell * 0.52 * (0.5 + 0.5 * pres), a0 = 0.2 + 0.8 * pres, r = r0 + (dotR - r0) * q.arrived;
+      if (q.arrived < 1) { ctx.globalAlpha = q.alpha * a0 * (1 - q.arrived); ctx.drawImage(beadSprite(b.material, theme), q.x - r, q.y - r, 2 * r, 2 * r); }
+      if (s && q.arrived > 0) { ctx.globalAlpha = q.arrived * (s.group === 'before' ? 0.55 : 1); ctx.drawImage(s.group === 'before' ? before : after, q.x - r, q.y - r, 2 * r, 2 * r); }
+    }
+    ctx.globalAlpha = 1;
+    drawCurves(ctx, { X: exp.X, SD: exp.SD, bands: exp.bands.map((B, i) => ({ ...B, color: i ? pal.accents[2] : pal.ink })) }, progress, this.shift, pal);
   }
 }
