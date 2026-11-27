@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { html, visibleText } from './_text.js';
+import { html, visibleText, privateWords } from './_text.js';
 
 test('contacts present, no phone', () => {
   const h = html(), text = visibleText(h);
@@ -15,7 +15,8 @@ test('copy rules', () => {
   assert.doesNotMatch(text, /—/);
   assert.doesNotMatch(text, /;/);
   assert.doesNotMatch(text, /work(ing)? (with|for) (FANUC|NIO)/i);
-  assert.doesNotMatch(text, /VILLORBA|Voxel|J-1/);
+  assert.doesNotMatch(text, /VILLORBA/);
+  for (const w of privateWords()) assert.ok(!text.includes(w), 'private word on the page');
   assert.match(text, /Available Jan–May 2027/);
 });
 

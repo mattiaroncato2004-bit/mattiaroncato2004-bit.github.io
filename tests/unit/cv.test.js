@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
+import { privateWords } from './_text.js';
 
 const LIB = new URL('../../.superpowers/pylib', import.meta.url).pathname;
 const PDF = new URL('../../files/Mattia-Roncato-CV.pdf', import.meta.url).pathname;
@@ -13,5 +14,6 @@ test('the public CV is the generic one', { skip: !existsSync(LIB) && 'pypdf not 
   assert.equal(pages, '1');
   assert.match(text, /Open to New York, San Francisco and Europe/);
   assert.match(text, /Available Jan–May 2027/);
-  for (const bad of [/Voxel/, /J-1/, /unpaid/i, /\+39/]) assert.doesNotMatch(text, bad);
+  for (const bad of [/unpaid/i, /\+39/]) assert.doesNotMatch(text, bad);
+  for (const w of privateWords()) assert.ok(!text.includes(w), 'private word in the CV');
 });
