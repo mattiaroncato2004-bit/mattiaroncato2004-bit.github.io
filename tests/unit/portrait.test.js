@@ -36,3 +36,17 @@ test('removes a wall lit from one side (smooth gradient 150 to 215)', async () =
   const beads = extractBeads(img, { grid: 60 });
   for (const b of beads) assert.ok(Math.hypot(b.hx - 30, b.hy - 30) <= 16.5, `bead at ${b.hx},${b.hy}`);
 });
+
+test('a dark shirt on a dark wall survives (the shirt touches the bottom edge)', async () => {
+  const { image } = await import('./_img.js');
+  const img = image(120, 120, (x, y) => { if (y > 80 && Math.abs(x - 60) < 50) return 22; if (Math.hypot(x - 60, y - 45) < 28) return y < 35 ? 25 : 205; if (y > 70 && Math.abs(x - 60) < 9) return 190; return 40; });
+  const beads = extractBeads(img, { grid: 60 });
+  assert.ok(beads.filter(b => b.region === 'garment').length > 300, `only ${beads.filter(b => b.region === 'garment').length} garment beads`);
+});
+test('a vertical photo keeps the top of the head', async () => {
+  const { image } = await import('./_img.js');
+  const img = image(120, 180, (x, y) => { if (y > 110 && Math.abs(x - 60) < 50) return 25; if (Math.hypot(x - 60, y - 40) < 26) return 200; return 150; });
+  const beads = extractBeads(img, { grid: 60 });
+  const top = Math.min(...beads.map(b => b.hy));
+  assert.ok(top > 2 && top < 12, `head starts at row ${top}: 0 means it is cut off`);
+});

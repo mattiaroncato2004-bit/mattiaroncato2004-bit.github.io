@@ -5,7 +5,8 @@ const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453;
 
 // average the central square of the image into a grid x grid luminance map
 function resample(img, grid) {
-  const side = Math.min(img.width, img.height), ox = (img.width - side) / 2, oy = (img.height - side) / 2, cell = side / grid;
+  // the central square; for a vertical photo, the top square, so the head is never cut
+  const side = Math.min(img.width, img.height), ox = (img.width - side) / 2, oy = img.height > img.width ? 0 : (img.height - side) / 2, cell = side / grid;
   const L = new Float32Array(grid * grid);
   for (let gy = 0; gy < grid; gy++) for (let gx = 0; gx < grid; gx++) {
     let sum = 0, n = 0;
@@ -19,12 +20,11 @@ function resample(img, grid) {
 
 // flood fill from the border over the background: small steps between neighbours, not too far from the border median
 function background(L, grid) {
-  const border = [];
-  for (let i = 0; i < grid; i++) border.push(L[i], L[(grid - 1) * grid + i], L[i * grid], L[i * grid + grid - 1]);
-  border.sort((a, b) => a - b);
-  const median = border[border.length >> 1];
-  const bg = new Uint8Array(grid * grid), stack = [];
-  for (let i = 0; i < grid; i++) stack.push(i, (grid - 1) * grid + i, i * grid, i * grid + grid - 1);
+  // seeds: the top row and the sides, never the bottom, where the shirt always touches the edge
+  const seeds = [];
+  for (let i = 0; i < grid; i++) seeds.push(i, i * grid, i * grid + grid - 1);
+  const vals = seeds.map(q => L[q]).sort((a, b) => a - b), median = vals[vals.length >> 1];
+  const bg = new Uint8Array(grid * grid), stack = seeds.filter(q => Math.abs(L[q] - median) <= 16);
   while (stack.length) {
     const q = stack.pop();
     if (bg[q] || Math.abs(L[q] - median) > 70) continue;   // walls can be lit unevenly: follow the gradient, stop only at a real edge

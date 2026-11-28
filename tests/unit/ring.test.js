@@ -35,3 +35,19 @@ test('a new swipe during the momentum of the last one counts at once', () => {
 });
 
 test('release() unlocks, for the menu', () => { const r = fresh(); r.release(); assert.equal(r.locked, false); assert.equal(r.onDelta(500, 9999), null); });
+
+test('slow notches of a mouse wheel still turn the ring', () => {
+  const r = fresh(); for (let i = 0; i < 8; i++) r.onDelta(48, 1000 + i * 400);
+  assert.equal(r.index, 4);
+});
+test('a discrete notch (line or page mode) is a full gesture', () => {
+  const r = fresh(); assert.equal(r.onDelta(3, 0, true), 'step'); assert.equal(r.onDelta(3, 30, true), null); assert.equal(r.onDelta(3, 400, true), 'step');
+});
+test('momentum with two tail events merged by a busy browser is still one step', () => {
+  for (const at of [16, 20, 30]) {
+    const r = fresh(), out = []; let t = 0, k = 0, carry = 0;
+    for (const d of [8, 20, 40, 60]) { out.push(r.onDelta(d, t)); t += 16; }
+    for (let d = 60; d > 1; d *= 0.93) { k++; if (k === at) { carry = d; continue; } out.push(r.onDelta(d + carry, t)); carry = 0; t += 16; }
+    assert.deepEqual(out.filter(Boolean), ['step'], `merged at ${at}`);
+  }
+});

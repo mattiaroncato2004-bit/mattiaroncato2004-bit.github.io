@@ -40,7 +40,9 @@ async function boot() {
   placeReadouts(stage);
 
   const lenis = window.Lenis && !reduce ? new window.Lenis({ lerp: 0.09 }) : null;
-  addEventListener('resize', () => { stage.layout(); placeReadouts(stage); });
+  // relayout only when the stage's box really changes (a phone toolbar showing or hiding does not change 100vh)
+  let box = '';
+  addEventListener('resize', () => { const r = $('stage').getBoundingClientRect(), k = `${Math.round(r.width)}x${Math.round(r.height)}`; if (k === box) return; box = k; stage.layout(); placeReadouts(stage); });
   addEventListener('pointermove', e => stage.setPointer(e.clientX, e.clientY));
   document.documentElement.addEventListener('pointerleave', () => stage.setPointer(null));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => stage.setTheme(currentTheme()));
@@ -88,11 +90,12 @@ function setupMethod(lenis) {
   show(0, false);
 
   // ring position: an unbounded counter, eased twice so it starts and stops softly
-  let target = 0, s1 = 0, pos = 0, lastT = 0, lastY = scrollY;
+  let target = 0, s1 = 0, pos = 0, lastT = 0, lastY = scrollY, lockedAt = 0, draining = false, lastInput = 0;
   const top = () => sec.offsetTop;
   const lock = (from) => {
     ctrl.enter(from, performance.now());
     const want = from === 'below' ? 5 : 0; target = want + 6 * Math.round((pos - want) / 6);
+    lockedAt = performance.now();
     lenis?.stop(); window.scrollTo(0, top()); lenis?.scrollTo(top(), { immediate: true, force: true });
     show(ctrl.index);
   };
@@ -100,7 +103,8 @@ function setupMethod(lenis) {
   const handle = (res, before) => {
     if (!res) return;
     if (res === 'step') { target += ctrl.index > before ? 1 : -1; show(ctrl.index); }
-    if (res === 'loop') { target += 1; view.startLoop(performance.now()); show(0); note.textContent = LOOP_NOTE; note.style.opacity = 1; setTimeout(() => { note.style.opacity = 0; }, 3000); unlock(); }
+    // the loop closes: the rest of this gesture's momentum is absorbed, the page moves on with the next gesture
+    if (res === 'loop') { target += 1; view.startLoop(performance.now()); show(0); note.textContent = LOOP_NOTE; note.style.opacity = 1; draining = true; }
     if (res === 'release-up') unlock();
   };
   // gestures are timed by when the input happened (event.timeStamp), not by when a busy page got to it
@@ -114,11 +118,16 @@ function setupMethod(lenis) {
       const ex = $('experiment'); window.scrollTo(0, ex.offsetTop + ex.offsetHeight - innerHeight); lenis?.scrollTo(ex.offsetTop + ex.offsetHeight - innerHeight, { immediate: true, force: true });
     }
   });
-  const input = (dy, ts) => { const before = ctrl.index; handle(ctrl.onDelta(dy, ts), before); };
-  addEventListener('wheel', e => { if (!ctrl.locked) return; e.preventDefault(); input(e.deltaY * (e.deltaMode === 1 ? 16 : 1), e.timeStamp); }, { passive: false });
+  const input = (dy, ts, discrete = false) => { lastInput = performance.now(); if (draining) return; const before = ctrl.index; handle(ctrl.onDelta(dy, ts, discrete), before); };
+  addEventListener('wheel', e => {
+    if (!ctrl.locked && !draining) return;
+    e.preventDefault();
+    if (e.ctrlKey) return;   // pinch-zoom on a trackpad: not a step
+    input(e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1), e.timeStamp, e.deltaMode !== 0);
+  }, { passive: false });
   let ty = null;
   addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true });
-  addEventListener('touchmove', e => { if (!ctrl.locked) return; e.preventDefault(); const y = e.touches[0].clientY; input((ty - y) * 2, e.timeStamp); ty = y; }, { passive: false });
+  addEventListener('touchmove', e => { if (!ctrl.locked && !draining) return; e.preventDefault(); const y = e.touches[0].clientY; input((ty - y) * 2, e.timeStamp); ty = y; }, { passive: false });
   addEventListener('keydown', e => {
     if (!ctrl.locked) return;
     const d = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1 }[e.key];
@@ -135,7 +144,12 @@ function setupMethod(lenis) {
         if (jumped) { if (Math.abs(y - T) < 2) lock('above'); }   // the menu's 'Paper' link lands on the ring: start at step 1
         else if (lastY < T && y >= T) lock('above');
         else if (lastY > T && y <= T) lock('below');
-      } else if (Math.abs(y - T) > 1) window.scrollTo(0, T);
+      } else if (Math.abs(y - T) > 1) {
+        // just after pinning, absorb the overshoot; later, a scroll we did not cause (scrollbar, End, Tab, find) means: leave
+        if (performance.now() - lockedAt < 400) window.scrollTo(0, T);
+        else { ctrl.release(); unlock(); }
+      }
+      if (draining && performance.now() - lastInput > 250) { draining = false; unlock(); setTimeout(() => { note.style.opacity = 0; }, 3000); }   // the note stays 3 s after the gesture ends
       lastY = scrollY;
       const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 1 / 60; lastT = t;
       const a = 1 - Math.exp(-dt * 10); s1 += (target - s1) * a; pos += (s1 - pos) * a;

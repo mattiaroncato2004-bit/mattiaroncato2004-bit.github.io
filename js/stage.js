@@ -22,7 +22,8 @@ export class Stage {
   setPointer(x, y) { this.pointer = x == null || this.still ? null : { x, y }; }
 
   layout() {
-    const W = innerWidth, H = innerHeight, dpr = Math.min(2, devicePixelRatio || 1);
+    // size from the CSS box (100vh), not innerHeight: on phones the toolbar makes them differ
+    const rect = this.canvas.getBoundingClientRect(), W = rect.width, H = rect.height, dpr = Math.min(2, devicePixelRatio || 1);
     this.W = W; this.H = H; this.dpr = dpr;
     this.canvas.width = Math.round(W * dpr); this.canvas.height = Math.round(H * dpr);
     const S = Math.min(H * 0.62, W * 0.86, 560), X0 = (W - S) / 2, Y0 = Math.max(64, H * 0.08), cell = S / this.grid;

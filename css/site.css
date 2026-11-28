@@ -83,6 +83,7 @@ main { position: relative; z-index: 1; }
 .reduce #method { height: auto; min-height: 100vh; }
 .reduce .method-q { display: none; }
 .reduce .method-list { display: block; }
+.reduce .exp-readout { opacity: 1; }
 .method-foot { margin-top: 40px; display: flex; gap: 2em; align-items: baseline; }
 .method-foot .link { font-size: 15px; }
 
@@ -115,6 +116,7 @@ main { position: relative; z-index: 1; }
   .exp-readout { left: var(--pad); right: auto; width: auto; }
   .readout .value { font-size: 30px; }
   .method-foot .link { white-space: nowrap; }
+  .reduce #ring { display: none; }
   .nav-links a + a { margin-left: .9em; }
   .work-item { grid-template-columns: 1fr; }
   .contact-list li { grid-template-columns: 90px 1fr; font-size: 16px; word-break: break-word; }
