@@ -74,7 +74,7 @@ main { position: relative; z-index: 1; }
 .kw-mark svg { position: absolute; left: -5px; bottom: -9px; overflow: visible; pointer-events: none; }
 #q-name, #q-text { transition: opacity .35s ease; }
 .loop-note { font-size: 15px; line-height: 1.4; color: var(--a0); margin-top: 18px; max-width: 380px; opacity: 0; transition: opacity .9s ease; }
-.method-list { display: none; list-style: none; margin-top: 36px; max-width: 460px; }
+.method-list { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; list-style: none; margin-top: 36px; max-width: 460px; }
 .method-list li { font-weight: 200; font-size: 18px; line-height: 1.35; margin-bottom: 16px; }
 .method-list li span { display: block; font-size: 11px; font-weight: 300; letter-spacing: .26em; text-transform: uppercase; color: var(--mute); margin-bottom: 4px; }
 
@@ -82,7 +82,7 @@ main { position: relative; z-index: 1; }
 .reduce #experiment { height: 100vh; }
 .reduce #method { height: auto; min-height: 100vh; }
 .reduce .method-q { display: none; }
-.reduce .method-list { display: block; }
+.reduce .method-list { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
 .reduce .exp-readout { opacity: 1; }
 .method-foot { margin-top: 40px; display: flex; gap: 2em; align-items: baseline; }
 .method-foot .link { font-size: 15px; }

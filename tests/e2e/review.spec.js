@@ -9,10 +9,12 @@ async function pin(page) {
   return top;
 }
 // a trackpad flick: deltas rise, then momentum decays for about a second
+// dispatched inside the page every 16 ms, so a busy test browser cannot stretch it into two gestures
 async function flick(page) {
-  for (const d of [8, 20, 40, 60]) { await page.mouse.wheel(0, d); await page.waitForTimeout(16); }
-  for (let d = 60; d > 1; d *= 0.93) { await page.mouse.wheel(0, d); await page.waitForTimeout(16); }
-  await page.waitForTimeout(400);
+  const ds = [8, 20, 40, 60]; for (let d = 60; d > 1; d *= 0.93) ds.push(d);
+  await page.evaluate(ds => new Promise(res => {
+    let i = 0; const id = setInterval(() => { dispatchEvent(new WheelEvent('wheel', { deltaY: ds[i], cancelable: true, bubbles: true })); if (++i >= ds.length) { clearInterval(id); setTimeout(res, 400); } }, 16);
+  }), ds);
 }
 
 test('while pinned, End and a scrollbar drag leave the ring', async ({ page }) => {

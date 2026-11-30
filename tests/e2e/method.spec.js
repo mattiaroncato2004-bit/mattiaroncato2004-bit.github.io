@@ -1,6 +1,10 @@
 import { test, expect } from '@playwright/test';
 
-const gesture = async (page, n = 60, dy = 40) => { for (let i = 0; i < n; i++) { await page.mouse.wheel(0, dy); await page.waitForTimeout(16); } await page.waitForTimeout(450); };
+// a gesture dispatched inside the page, one wheel event every 16 ms like a trackpad: a busy test browser
+// cannot stretch it (page.mouse.wheel waits for each event, so on a loaded machine one gesture became two)
+const gesture = (page, n = 60, dy = 40) => page.evaluate(([n, dy]) => new Promise(res => {
+  let i = 0; const id = setInterval(() => { dispatchEvent(new WheelEvent('wheel', { deltaY: dy, cancelable: true, bubbles: true })); if (++i >= n) { clearInterval(id); setTimeout(res, 450); } }, 16);
+}), [n, dy]);
 
 test('the ring turns one step per gesture, closes the loop, then the page moves on', async ({ page }) => {
   await page.goto('/');

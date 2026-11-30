@@ -8,7 +8,7 @@ import { STEPS, LOOP_NOTE } from './method/steps.js';
 import { renderKeyword, underline } from './ui/keyword.js';
 import { drawPlico, drawMantide } from './work/sketches.js';
 
-const mobile = matchMedia('(max-width: 760px)').matches;
+const isMobile = () => matchMedia('(max-width: 760px)').matches;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;   // everything drawn in its final state, nothing pins
 if (reduce) document.documentElement.classList.add('reduce');
 const $ = id => document.getElementById(id);
@@ -20,11 +20,11 @@ async function loadImage(src) {
   return g.getImageData(0, 0, c.width, c.height);
 }
 
-// 0 at the top of the page, 1 when the experiment's sticky screen is about to leave
+// 0 at the top of the page, 1 when the experiment's sticky screen is about to leave; exit = how far it has left since
 function passageProgress() {
-  const e = $('experiment'), end = e.offsetTop + e.offsetHeight - innerHeight;
-  if (reduce) return { p: scrollY > innerHeight * 0.5 ? 1 : 0, visible: scrollY < end + innerHeight };
-  return { p: clamp01(scrollY / end), visible: scrollY < end + innerHeight };
+  const e = $('experiment'), end = e.offsetTop + e.offsetHeight - innerHeight, exit = Math.max(0, scrollY - end);
+  if (reduce) return { p: scrollY > innerHeight * 0.5 ? 1 : 0, visible: scrollY < end + innerHeight, exit };
+  return { p: clamp01(scrollY / end), visible: scrollY < end + innerHeight, exit };
 }
 
 function placeReadouts(stage) {
@@ -32,31 +32,49 @@ function placeReadouts(stage) {
   document.querySelectorAll('.readout').forEach((el, i) => { el.style.top = `${tops[i] - 70}px`; });
 }
 
-async function boot() {
-  const grid = mobile ? 64 : 96;
-  const beads = extractBeads(await loadImage('assets/portrait.png'), { grid });
-  const { kept, edge } = tear(beads, { seed: 7, maxRows: Math.round(grid * 0.11) });
-  const stage = new Stage($('stage'), { beads: kept, edge, grid, theme: currentTheme(), mobile, still: reduce });
-  placeReadouts(stage);
+// the portrait and the experiment: if the photo cannot load, the rest of the page still works
+// the free space of the experiment's screen, between the statement and the source line
+function expArea() {
+  const s = document.querySelector('.exp-sticky').getBoundingClientRect();
+  return { top: document.querySelector('.exp-text .statement').getBoundingClientRect().bottom - s.top + 10, bottom: document.querySelector('.exp-source').getBoundingClientRect().top - s.top - 8 };
+}
 
-  const lenis = window.Lenis && !reduce ? new window.Lenis({ lerp: 0.09 }) : null;
+async function loadStage() {
+  const mobile = isMobile(), grid = mobile ? 64 : 96;
+  const beads = extractBeads(await loadImage('assets/portrait.jpg'), { grid });
+  const { kept, edge } = tear(beads, { seed: 7, maxRows: Math.round(grid * 0.11) });
+  await document.fonts.ready;   // the statement's wrap decides the space left
+  const stage = new Stage($('stage'), { beads: kept, edge, grid, theme: currentTheme(), mobile, still: reduce, area: expArea() });
+  placeReadouts(stage);
   // relayout only when the stage's box really changes (a phone toolbar showing or hiding does not change 100vh)
   let box = '';
-  addEventListener('resize', () => { const r = $('stage').getBoundingClientRect(), k = `${Math.round(r.width)}x${Math.round(r.height)}`; if (k === box) return; box = k; stage.layout(); placeReadouts(stage); });
+  addEventListener('resize', () => { const r = $('stage').getBoundingClientRect(), k = `${Math.round(r.width)}x${Math.round(r.height)}`; if (k === box) return; box = k; stage.mobile = isMobile(); stage.area = expArea(); stage.layout(); placeReadouts(stage); });
   addEventListener('pointermove', e => stage.setPointer(e.clientX, e.clientY));
   document.documentElement.addEventListener('pointerleave', () => stage.setPointer(null));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => stage.setTheme(currentTheme()));
+  return stage;
+}
 
+function boot() {
+  const lenis = window.Lenis && !reduce ? new window.Lenis({ lerp: 0.09 }) : null;
   const method = setupMethod(lenis), work = setupWork();
-  const say = $('v-say'), dO = $('v-do'), readout = document.querySelector('.exp-readout');
+  let stage = null;
+  loadStage().then(s => { stage = s; }, err => console.error('portrait not loaded', err));
+  const stageEl = $('stage'), say = $('v-say'), dO = $('v-do'), readout = document.querySelector('.exp-readout');
   const heroText = document.querySelectorAll('#hero > *'), expText = document.querySelectorAll('.exp-text, .exp-source');
+  let lift = '';
   const frame = t => {
     lenis?.raf(t);
-    const { p, visible } = passageProgress();
+    const { p, visible, exit } = passageProgress();
+    // the stage is fixed: once the experiment's screen starts to leave, the drawing leaves with it
+    const l = exit > 0 ? `translateY(${-exit}px)` : '';
+    if (l !== lift) { stageEl.style.transform = lift = l; }
     if (visible) {
-      stage.render(p, t);
-      const s = reduce ? 1 : stage.shift || 0;
-      say.textContent = `+${(0.66 * s).toFixed(2)}`; dO.textContent = `+${(0.36 * s).toFixed(2)}`;
+      if (stage) {
+        stage.render(p, t);
+        const s = reduce ? 1 : stage.shift || 0;
+        say.textContent = `+${(0.66 * s).toFixed(2)}`; dO.textContent = `+${(0.36 * s).toFixed(2)}`;
+      }
       if (!reduce) {
         readout.style.opacity = clamp01((p - 0.6) / 0.08);
         heroText.forEach(el => { el.style.opacity = 1 - clamp01(p / 0.08); });
@@ -74,7 +92,7 @@ function setupMethod(lenis) {
   const sec = $('method'), qName = $('q-name'), qText = $('q-text'), note = $('loop-note');
   const ctrl = new RingController({}), view = new RingView($('ring'), currentTheme());
   if (reduce) view.t0 = -1e9;
-  const leader = () => { if (reduce || mobile) return null; const q = document.querySelector('.method-q').getBoundingClientRect(), s = sec.getBoundingClientRect(); return Math.min(q.right, q.left + 420) - s.left + 16; };
+  const leader = () => { if (reduce || isMobile()) return null; const q = document.querySelector('.method-q').getBoundingClientRect(), s = sec.getBoundingClientRect(); return Math.min(q.right, q.left + 420) - s.left + 16; };
   view.layout(leader());
   addEventListener('resize', () => view.layout(leader()));
   matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { view.setTheme(currentTheme()); show(ctrl.index, false); });
@@ -125,12 +143,19 @@ function setupMethod(lenis) {
     if (e.ctrlKey) return;   // pinch-zoom on a trackpad: not a step
     input(e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1), e.timeStamp, e.deltaMode !== 0);
   }, { passive: false });
-  let ty = null;
-  addEventListener('touchstart', e => { ty = e.touches[0].clientY; }, { passive: true });
-  addEventListener('touchmove', e => { if (!ctrl.locked && !draining) return; e.preventDefault(); const y = e.touches[0].clientY; input((ty - y) * 2, e.timeStamp); ty = y; }, { passive: false });
+  // a new finger on the glass is a new gesture; a sideways swipe (the browser's back) is left alone
+  let tx = null, ty = null, axis = null;
+  addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; axis = null; if (ctrl.locked) ctrl.lastT = -Infinity; }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (!ctrl.locked && !draining) return;
+    const x = e.touches[0].clientX, y = e.touches[0].clientY;
+    if (axis == null) { const ax = Math.abs(x - tx), ay = Math.abs(y - ty); if (ax > 4 || ay > 4) axis = ax > ay ? 'x' : 'y'; }
+    if (axis === 'x') return;
+    e.preventDefault(); input((ty - y) * 2, e.timeStamp); ty = y;
+  }, { passive: false });
   addEventListener('keydown', e => {
     if (!ctrl.locked) return;
-    const d = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1 }[e.key];
+    const d = e.key === ' ' && e.shiftKey ? -1 : { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1 }[e.key];
     if (d) { e.preventDefault(); ctrl.lastT = -Infinity; input(d * 100, e.timeStamp); }
   });
 

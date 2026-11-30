@@ -2,11 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { html, visibleText, privateWords } from './_text.js';
 
-test('contacts present, no phone', () => {
+test('contacts present, phone next to the email (Mattia, 30/11)', () => {
   const h = html(), text = visibleText(h);
-  for (const s of ['mailto:mattiaroncato2004@gmail.com', 'https://www.linkedin.com/in/mattiaroncato', 'https://github.com/mattiaroncato2004-bit', 'files/Mattia-Roncato-CV.pdf', 'files/Roncato-2026-Closing-the-Say-Do-Gap.pdf'])
+  for (const s of ['mailto:mattiaroncato2004@gmail.com', 'href="tel:+393703470301"', 'https://www.linkedin.com/in/mattiaroncato', 'https://github.com/mattiaroncato2004-bit', 'files/Mattia-Roncato-CV.pdf', 'files/Roncato-2026-Closing-the-Say-Do-Gap.pdf'])
     assert.ok(h.includes(s), s);
-  assert.doesNotMatch(text, /\+39|\b3\d{2}\s?\d{3}\s?\d{4}\b/);
+  assert.match(text, /Phone \+39 370 347 0301/);
+  assert.ok(h.indexOf('tel:') > h.indexOf('mailto:') && h.indexOf('tel:') < h.indexOf('linkedin.com/in'), 'phone right after the email');
 });
 
 test('copy rules', () => {
@@ -24,4 +25,12 @@ test('sections and canvases', () => {
   const h = html();
   for (const id of ['hero', 'experiment', 'method', 'work', 'about', 'contact', 'stage', 'ring', 'sk-plico', 'sk-mantide', 'q-name', 'q-text', 'loop-note'])
     assert.match(h, new RegExp(`id="${id}"`), id);
+});
+
+test('about leads with distribution, MMA stays a minor line', () => {
+  const h = html(), about = visibleText(h.slice(h.indexOf('id="about"'), h.indexOf('id="contact"')));
+  assert.match(about, /As AI makes building faster, distribution becomes the edge/);
+  assert.doesNotMatch(about, /universal basic income/);
+  assert.match(about, /MMA/);
+  assert.ok(about.indexOf('MMA') > about.indexOf('New York'), 'MMA comes last, as a minor line');
 });

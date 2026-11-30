@@ -7,11 +7,11 @@ import { assignTargets, beadPosition } from './experiment/morph.js';
 import { drawCurves } from './experiment/curves.js';
 import { clamp01, easeInOutCubic } from './lib/geom.js';
 
-const D = [0.66, 0.36];   // Webb & Sheeran (2006): change in intention, change in behaviour
+const D = [0.66, 0.36];   // Webb & Sheeran (2006): change in intention, change in behavior
 
 export class Stage {
-  constructor(canvas, { beads, edge, grid, theme, mobile = false, still = false }) {
-    this.canvas = canvas; this.ctx = canvas.getContext('2d');
+  constructor(canvas, { beads, edge, grid, theme, mobile = false, still = false, area = null }) {
+    this.canvas = canvas; this.ctx = canvas.getContext('2d'); this.area = area;
     this.grid = grid; this.theme = theme; this.mobile = mobile; this.still = still;
     this.src = beads; this.edgeSrc = edge;
     this.pointer = null; this.last = 0;
@@ -43,8 +43,18 @@ export class Stage {
 
   layoutExperiment() {
     const W = this.W, H = this.H, k2 = Math.min(1.4, Math.max(0.55, Math.min(W / 1440, H / 810)));
-    const X = this.mobile ? W * 0.55 : W * 0.54, SD = Math.min(W * (this.mobile ? 0.13 : 0.085), 120 * k2), h = Math.min(H * (this.mobile ? 0.15 : 0.2), 150 * k2);
-    this.exp = { X, SD, k2, bands: [0, 1].map(i => ({ base: H * (i ? 0.83 : 0.5), h, d: D[i] })) };
+    const X = this.mobile ? W * 0.55 : W * 0.54, SD = Math.min(W * (this.mobile ? 0.13 : 0.085), 120 * k2);
+    let h = Math.min(H * (this.mobile ? 0.15 : 0.2), 150 * k2), bases = [H * 0.5, H * 0.83];
+    // on a phone the two bands share the space left between the statement and the source:
+    // each band is its numbers (70 px), the curve (h) and the construction below it (0.32 h)
+    const a = this.mobile && this.area;
+    if (a) {
+      const per = (a.bottom - a.top) / 2;
+      h = Math.max(24, Math.min(h, (per - 70) / 1.32));
+      bases = [0, 1].map(i => a.top + per * i + (per - 70 - 1.32 * h) / 2 + 70 + h);
+    }
+    this.exp = { X, SD, k2, bands: [0, 1].map(i => ({ base: bases[i], h, d: D[i] })) };
+    this.canvas.dataset.bands = JSON.stringify(this.exp.bands.map(({ base, h }) => ({ base, h })));
     const n = Math.min(this.mobile ? 160 : 280, Math.floor(this.beads.length / 4.5));
     this.slots = [];
     this.exp.bands.forEach((B, i) => ['before', 'after'].forEach((group, g) => {
