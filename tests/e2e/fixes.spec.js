@@ -1,13 +1,6 @@
 import { test, expect } from '@playwright/test';
 
 const ready = page => page.waitForFunction(() => document.querySelector('#stage')?.dataset.box);
-async function pin(page) {
-  const top = await page.evaluate(() => document.getElementById('method').offsetTop);
-  for (let y = top - 300; y <= top + 40; y += 40) { await page.evaluate(y => window.scrollTo(0, y), y); await page.waitForTimeout(40); }
-  await page.waitForTimeout(700);
-  await expect(page.locator('#q-name')).toHaveText('Step 1 · Frame the question');
-  return top;
-}
 
 test('leaving the experiment, the drawing scrolls away with its labels', async ({ page }) => {
   await page.goto('/'); await ready(page);
@@ -18,48 +11,6 @@ test('leaving the experiment, the drawing scrolls away with its labels', async (
   expect(Math.abs(stageTop - stickyTop)).toBeLessThan(3);
 });
 
-test('Shift+Space turns the ring back', async ({ page }) => {
-  await page.goto('/'); await ready(page);
-  await pin(page);
-  await page.keyboard.press('Space');
-  await expect(page.locator('#q-name')).toHaveText('Step 2 · Diagnose the barrier');
-  await page.waitForTimeout(300);
-  await page.keyboard.press('Shift+Space');
-  await expect(page.locator('#q-name')).toHaveText('Step 1 · Frame the question');
-});
-
-// synthetic touches: one finger, vertical or horizontal
-const touch = (page, type, x, y) => page.evaluate(([type, x, y]) => {
-  const t = new Touch({ identifier: 1, target: document.body, clientX: x, clientY: y });
-  const e = new TouchEvent(type, { touches: type === 'touchend' ? [] : [t], changedTouches: [t], cancelable: true, bubbles: true });
-  document.body.dispatchEvent(e);
-  return e.defaultPrevented;
-}, [type, x, y]);
-
-test.describe('touch', () => {
-  test.use({ hasTouch: true });
-
-  test('a new touch is a new gesture, even right after the last one', async ({ page }) => {
-    await page.goto('/'); await ready(page);
-    await pin(page);
-    for (const step of ['Step 2 · Diagnose the barrier', 'Step 3 · Position the offer']) {
-      await touch(page, 'touchstart', 200, 500);
-      for (let i = 1; i <= 6; i++) await touch(page, 'touchmove', 200, 500 - i * 15);
-      await touch(page, 'touchend', 200, 410);
-      await expect(page.locator('#q-name')).toHaveText(step);
-    }
-  });
-
-  test('a sideways swipe is left to the browser while pinned', async ({ page }) => {
-    await page.goto('/'); await ready(page);
-    await pin(page);
-    await touch(page, 'touchstart', 300, 400);
-    expect(await touch(page, 'touchmove', 240, 402)).toBe(false);
-    await touch(page, 'touchend', 240, 402);
-    await touch(page, 'touchstart', 300, 400);
-    expect(await touch(page, 'touchmove', 302, 340)).toBe(true);
-  });
-});
 
 test('the six steps are in the page for screen readers, canvases are images', async ({ page }) => {
   await page.goto('/'); await ready(page);
@@ -75,8 +26,8 @@ test('if the portrait fails to load, the ring and the work still work', async ({
   await page.route('**/assets/portrait.jpg', r => r.abort());
   await page.goto('/');
   await page.waitForTimeout(500);
-  await pin(page);
-  await page.keyboard.press('ArrowDown');
+  const y = await page.evaluate(() => { const s = document.getElementById('method'); return s.offsetTop + 1 / 6.5 * (s.offsetHeight - innerHeight); });
+  await page.evaluate(y => window.scrollTo(0, y), y); await page.waitForTimeout(1200);
   await expect(page.locator('#q-name')).toHaveText('Step 2 · Diagnose the barrier');
 });
 

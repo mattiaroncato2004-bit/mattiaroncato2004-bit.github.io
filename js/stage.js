@@ -43,7 +43,8 @@ export class Stage {
 
   layoutExperiment() {
     const W = this.W, H = this.H, k2 = Math.min(1.4, Math.max(0.55, Math.min(W / 1440, H / 810)));
-    const X = this.mobile ? W * 0.55 : W * 0.54, SD = Math.min(W * (this.mobile ? 0.13 : 0.085), 120 * k2);
+    // a wider scale than before (same for both bands), so the two shifts and the gap between them read at a glance
+    const X = this.mobile ? W * 0.55 : W * 0.5, SD = this.mobile ? Math.min(W * 0.16, 120 * k2) : Math.min(W * 0.115, 170 * k2);
     let h = Math.min(H * (this.mobile ? 0.15 : 0.2), 150 * k2), bases = [H * 0.5, H * 0.83];
     // on a phone the two bands share the space left between the statement and the source:
     // each band is its numbers (70 px), the curve (h) and the construction below it (0.32 h)
@@ -55,6 +56,7 @@ export class Stage {
     }
     this.exp = { X, SD, k2, bands: [0, 1].map(i => ({ base: bases[i], h, d: D[i] })) };
     this.canvas.dataset.bands = JSON.stringify(this.exp.bands.map(({ base, h }) => ({ base, h })));
+    this.canvas.dataset.gap = JSON.stringify({ xDo: X + D[1] * SD, xSay: X + D[0] * SD, y: bases[1] - h - 26 });
     const n = Math.min(this.mobile ? 160 : 280, Math.floor(this.beads.length / 4.5));
     this.slots = [];
     this.exp.bands.forEach((B, i) => ['before', 'after'].forEach((group, g) => {
@@ -139,6 +141,6 @@ export class Stage {
       if (s && q.arrived > 0) { ctx.globalAlpha = q.arrived * (s.group === 'before' ? 0.55 : 1); ctx.drawImage(s.group === 'before' ? before : after, q.x - r, q.y - r, 2 * r, 2 * r); }
     }
     ctx.globalAlpha = 1;
-    drawCurves(ctx, { X: exp.X, SD: exp.SD, bands: exp.bands.map((B, i) => ({ ...B, color: i ? pal.accents[2] : pal.ink })) }, progress, this.shift, pal);
+    drawCurves(ctx, { X: exp.X, SD: exp.SD, gap: pal.accents[5], bands: exp.bands.map((B, i) => ({ ...B, color: i ? pal.accents[2] : pal.ink })) }, progress, this.shift, pal);
   }
 }

@@ -2,16 +2,6 @@ import { test, expect } from '@playwright/test';
 import { existsSync } from 'node:fs';
 
 const ready = page => page.waitForFunction(() => document.querySelector('#stage')?.dataset.box);
-// synthetic swipe: touchstart, then moves of 20px every 16ms (timestamps come from the events)
-async function swipe(page, dy = -24, moves = 12) {
-  await page.evaluate(async ([dy, moves]) => {
-    const mk = y => new Touch({ identifier: 1, target: document.body, clientX: 200, clientY: y });
-    let y = 600; window.dispatchEvent(new TouchEvent('touchstart', { touches: [mk(y)], cancelable: true }));
-    for (let i = 0; i < moves; i++) { y += dy; window.dispatchEvent(new TouchEvent('touchmove', { touches: [mk(y)], cancelable: true })); await new Promise(r => setTimeout(r, 16)); }
-    window.dispatchEvent(new TouchEvent('touchend', { touches: [], cancelable: true }));
-  }, [dy, moves]);
-  await page.waitForTimeout(450);
-}
 // arrive at the method section by scrolling in small steps, as a finger would
 async function arriveAtMethod(page) {
   const top = await page.evaluate(() => document.getElementById('method').offsetTop);
@@ -22,14 +12,16 @@ async function arriveAtMethod(page) {
 
 test.describe('phone', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  test('no sideways scroll, one swipe = one step, then the page goes on', async ({ page }) => {
+  test('no sideways scroll; scrolling the page turns the ring step by step, then the page goes on', async ({ page }) => {
     await page.goto('/'); await ready(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
-    const top = await arriveAtMethod(page);
+    await arriveAtMethod(page);
     await expect(page.locator('#q-name')).toHaveText('Step 1 · Frame the question');
-    await swipe(page);
-    await expect(page.locator('#q-name')).toHaveText('Step 2 · Diagnose the barrier');
-    for (let i = 0; i < 5; i++) await swipe(page);
+    const stepY = k => page.evaluate(k => { const s = document.getElementById('method'); return s.offsetTop + k / 6.5 * (s.offsetHeight - innerHeight); }, k);
+    // a finger scrolls the page: here in small moves, as native touch scrolling does
+    const scrollTo = async y1 => { const y0 = await page.evaluate(() => scrollY); for (let i = 1; i <= 8; i++) { await page.evaluate(y => window.scrollTo(0, y), y0 + (y1 - y0) * i / 8); await page.waitForTimeout(30); } await page.waitForTimeout(900); };
+    for (let k = 1; k <= 5; k++) { await scrollTo(await stepY(k)); await expect(page.locator('#q-name')).toHaveText(new RegExp(`^Step ${k + 1} · `)); }
+    await scrollTo(await stepY(6.2));
     await expect(page.locator('#loop-note')).toContainText('Observed behavior');
     await page.evaluate(() => document.getElementById('contact').scrollIntoView());
     await page.waitForTimeout(600);

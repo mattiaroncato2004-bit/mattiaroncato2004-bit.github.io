@@ -25,4 +25,34 @@ export function drawCurves(ctx, L, P, shift, pal) {
       ctx.globalAlpha = 1;
     }
   });
+  if (L.gap && L.bands.length === 2 && shift > 0.02) drawGap(ctx, L, shift, pal);
+}
+
+// The gap, drawn in the Do band: where behavior would be if people did what they said (the Say curve, dashed,
+// projected down from its mean), the part of it that never happens (hatched), and its size as a red dimension.
+function drawGap(ctx, L, shift, pal) {
+  const { X, SD, gap: red } = L, [S, B] = L.bands, { base, h } = B, a = Math.min(1, (shift - 0.02) * 3);
+  const muS = X + S.d * SD * shift, muD = X + B.d * SD * shift, y = base - h - 26;
+  const say = x => base - h * Math.exp(-0.5 * ((x - muS) / SD) ** 2), dO = x => base - h * Math.exp(-0.5 * ((x - muD) / SD) ** 2);
+  ctx.save();
+  ctx.globalAlpha = 0.9 * a; ctx.strokeStyle = pal.grey; ctx.lineWidth = 1; ctx.setLineDash([3, 5]);
+  ctx.beginPath(); ctx.moveTo(muS, S.base + 22); ctx.lineTo(muS, base + 22); ctx.stroke();
+  ctx.globalAlpha = 0.7 * a; ctx.strokeStyle = S.color; ctx.lineWidth = 1.3; ctx.setLineDash([5, 5]);
+  ctx.beginPath(); gaussCurve(muS - 3.3 * SD, muS + 3.3 * SD, muS, SD, base, h, 140).forEach(([px, py], j) => (j ? ctx.lineTo(px, py) : ctx.moveTo(px, py))); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.globalAlpha = a; ctx.strokeStyle = red; ctx.lineWidth = 1.2;
+  ctx.beginPath(); ctx.moveTo(muD, y); ctx.lineTo(muS, y); ctx.moveTo(muS, y - 7); ctx.lineTo(muS, y + 7); ctx.stroke();
+  ctx.fillStyle = red; ctx.font = '300 11px "Hanken Grotesk", system-ui, sans-serif'; ctx.textBaseline = 'middle';
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '2.8px';
+  ctx.fillText(`GAP −${((S.d - B.d) * shift).toFixed(2)}`, muS + 10, y);
+  const x0 = (muS + muD) / 2, x1 = muS + 3.3 * SD;
+  ctx.beginPath();
+  for (let x = x0; x <= x1; x += 2) ctx.lineTo(x, say(x));
+  for (let x = x1; x >= x0; x -= 2) ctx.lineTo(x, dO(x));
+  ctx.closePath(); ctx.clip();
+  ctx.globalAlpha = 0.75 * a; ctx.lineWidth = 1;
+  ctx.beginPath();
+  for (let x = x0 - h; x < x1; x += 6) { ctx.moveTo(x, base + 2); ctx.lineTo(x + h + 4, base - h - 2); }
+  ctx.stroke();
+  ctx.restore();
 }

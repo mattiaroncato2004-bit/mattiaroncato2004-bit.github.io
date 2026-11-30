@@ -1,12 +1,12 @@
 import { extractBeads, tear } from './hero/portrait.js';
 import { Stage } from './stage.js';
 import { currentTheme, palette } from './lib/theme.js';
-import { clamp01 } from './lib/geom.js';
-import { RingController } from './method/ring.js';
+import { clamp01, smoothstep5 } from './lib/geom.js';
 import { RingView } from './method/ringView.js';
 import { STEPS, LOOP_NOTE } from './method/steps.js';
 import { renderKeyword, underline } from './ui/keyword.js';
 import { drawPlico, drawMantide } from './work/sketches.js';
+import { NatureLayer } from './nature/layer.js';
 
 const isMobile = () => matchMedia('(max-width: 760px)').matches;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;   // everything drawn in its final state, nothing pins
@@ -57,7 +57,8 @@ async function loadStage() {
 
 function boot() {
   const lenis = window.Lenis && !reduce ? new window.Lenis({ lerp: 0.09 }) : null;
-  const method = setupMethod(lenis), work = setupWork();
+  const method = setupMethod(lenis), work = setupWork(), nature = new NatureLayer($('nature'), { still: reduce });
+  addEventListener('resize', () => nature.layout());
   let stage = null;
   loadStage().then(s => { stage = s; }, err => console.error('portrait not loaded', err));
   const stageEl = $('stage'), say = $('v-say'), dO = $('v-do'), readout = document.querySelector('.exp-readout');
@@ -81,21 +82,25 @@ function boot() {
         expText.forEach(el => { el.style.opacity = clamp01((p - 0.3) / 0.08); });
       }
     }
-    method.frame(t); work.frame();
+    method.frame(t); work.frame(); nature.draw(t);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
 }
 
-// The method section pins when the page reaches it; while pinned, each gesture turns the ring one step.
+// The method section stays on screen for a stretch of the page while the ring turns with the scroll: one step
+// every 70vh, then the loop closes and the page moves on. It follows the page's own scroll, so it behaves the same
+// however the person scrolls (wheel, trackpad, keys, scrollbar, a finger) and wherever the pointer is.
+// When the scroll comes to rest between two steps, it settles on the nearest one.
+const LOOP_AT = 6, RUN = 6.5;   // six steps, the loop closed at 6, half a step to see it before the page moves on
 function setupMethod(lenis) {
   const sec = $('method'), qName = $('q-name'), qText = $('q-text'), note = $('loop-note');
-  const ctrl = new RingController({}), view = new RingView($('ring'), currentTheme());
+  const view = new RingView($('ring'), currentTheme());
   if (reduce) view.t0 = -1e9;
-  const leader = () => { if (reduce || isMobile()) return null; const q = document.querySelector('.method-q').getBoundingClientRect(), s = sec.getBoundingClientRect(); return Math.min(q.right, q.left + 420) - s.left + 16; };
+  const leader = () => { if (reduce || isMobile()) return null; const q = document.querySelector('.method-q').getBoundingClientRect(), s = $('ring').getBoundingClientRect(); return Math.min(q.right, q.left + 420) - s.left + 16; };
   view.layout(leader());
   addEventListener('resize', () => view.layout(leader()));
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { view.setTheme(currentTheme()); show(ctrl.index, false); });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { view.setTheme(currentTheme()); show(shown, false); });
 
   let shown = -1, timer = 0;
   const show = (i, animate = true) => {
@@ -107,79 +112,50 @@ function setupMethod(lenis) {
   };
   show(0, false);
 
-  // ring position: an unbounded counter, eased twice so it starts and stops softly
-  let target = 0, s1 = 0, pos = 0, lastT = 0, lastY = scrollY, lockedAt = 0, draining = false, lastInput = 0;
-  const top = () => sec.offsetTop;
-  const lock = (from) => {
-    ctrl.enter(from, performance.now());
-    const want = from === 'below' ? 5 : 0; target = want + 6 * Math.round((pos - want) / 6);
-    lockedAt = performance.now();
-    lenis?.stop(); window.scrollTo(0, top()); lenis?.scrollTo(top(), { immediate: true, force: true });
-    show(ctrl.index);
-  };
-  const unlock = () => { lenis?.start(); };
-  const handle = (res, before) => {
-    if (!res) return;
-    if (res === 'step') { target += ctrl.index > before ? 1 : -1; show(ctrl.index); }
-    // the loop closes: the rest of this gesture's momentum is absorbed, the page moves on with the next gesture
-    if (res === 'loop') { target += 1; view.startLoop(performance.now()); show(0); note.textContent = LOOP_NOTE; note.style.opacity = 1; draining = true; }
-    if (res === 'release-up') unlock();
-  };
-  // gestures are timed by when the input happened (event.timeStamp), not by when a busy page got to it
-  // menu links always work: they release the ring; 'Experiments' lands on the finished experiment
+  // where the scroll is, in steps: 0 at the section's top, RUN when it lets go
+  const span = () => Math.max(1, sec.offsetHeight - innerHeight);
+  const stepsAt = y => (y - sec.offsetTop) / span() * RUN;
+  const yOf = k => sec.offsetTop + k / RUN * span();
+  let pos = 0, lastT = 0, looped = false, lastScroll = performance.now(), settle = null;
+  addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
+  // the settling gives way at once to the person: any wheel, finger or key cancels it
+  for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(type, () => { settle = null; }, { passive: true });
+  // the menu's 'Experiments' lands on the finished experiment
   document.addEventListener('click', e => {
-    const a = e.target.closest('a[href^="#"]');
+    const a = e.target.closest('a[href="#experiment"]');
     if (!a) return;
-    if (ctrl.locked) { ctrl.release(); unlock(); }
-    if (a.getAttribute('href') === '#experiment') {
-      e.preventDefault();
-      const ex = $('experiment'); window.scrollTo(0, ex.offsetTop + ex.offsetHeight - innerHeight); lenis?.scrollTo(ex.offsetTop + ex.offsetHeight - innerHeight, { immediate: true, force: true });
-    }
-  });
-  const input = (dy, ts, discrete = false) => { lastInput = performance.now(); if (draining) return; const before = ctrl.index; handle(ctrl.onDelta(dy, ts, discrete), before); };
-  addEventListener('wheel', e => {
-    if (!ctrl.locked && !draining) return;
     e.preventDefault();
-    if (e.ctrlKey) return;   // pinch-zoom on a trackpad: not a step
-    input(e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1), e.timeStamp, e.deltaMode !== 0);
-  }, { passive: false });
-  // a new finger on the glass is a new gesture; a sideways swipe (the browser's back) is left alone
-  let tx = null, ty = null, axis = null;
-  addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; axis = null; if (ctrl.locked) ctrl.lastT = -Infinity; }, { passive: true });
-  addEventListener('touchmove', e => {
-    if (!ctrl.locked && !draining) return;
-    const x = e.touches[0].clientX, y = e.touches[0].clientY;
-    if (axis == null) { const ax = Math.abs(x - tx), ay = Math.abs(y - ty); if (ax > 4 || ay > 4) axis = ax > ay ? 'x' : 'y'; }
-    if (axis === 'x') return;
-    e.preventDefault(); input((ty - y) * 2, e.timeStamp); ty = y;
-  }, { passive: false });
-  addEventListener('keydown', e => {
-    if (!ctrl.locked) return;
-    const d = e.key === ' ' && e.shiftKey ? -1 : { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1 }[e.key];
-    if (d) { e.preventDefault(); ctrl.lastT = -Infinity; input(d * 100, e.timeStamp); }
+    const ex = $('experiment'), y = ex.offsetTop + ex.offsetHeight - innerHeight;
+    window.scrollTo(0, y); lenis?.scrollTo(y, { immediate: true, force: true });
   });
 
   return {
     frame(t) {
-      const y = scrollY, T = top();
-      if (reduce) { const r = sec.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight) view.draw(0, t); return; }
-      if (!ctrl.locked) {
-        // only a scroll that arrives at the ring pins it; a jump that lands far past it (the menu) goes through
-        const near = innerHeight * 0.6, jumped = Math.abs(y - lastY) > near;
-        if (jumped) { if (Math.abs(y - T) < 2) lock('above'); }   // the menu's 'Paper' link lands on the ring: start at step 1
-        else if (lastY < T && y >= T) lock('above');
-        else if (lastY > T && y <= T) lock('below');
-      } else if (Math.abs(y - T) > 1) {
-        // just after pinning, absorb the overshoot; later, a scroll we did not cause (scrollbar, End, Tab, find) means: leave
-        if (performance.now() - lockedAt < 400) window.scrollTo(0, T);
-        else { ctrl.release(); unlock(); }
-      }
-      if (draining && performance.now() - lastInput > 250) { draining = false; unlock(); setTimeout(() => { note.style.opacity = 0; }, 3000); }   // the note stays 3 s after the gesture ends
-      lastY = scrollY;
+      const r = sec.getBoundingClientRect(), onScreen = r.bottom > 0 && r.top < innerHeight;
+      if (reduce) { if (onScreen) view.draw(0, t); return; }
+      const s = Math.min(RUN, Math.max(0, stepsAt(scrollY)));
       const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 1 / 60; lastT = t;
-      const a = 1 - Math.exp(-dt * 10); s1 += (target - s1) * a; pos += (s1 - pos) * a;
-      const r = sec.getBoundingClientRect();
-      if (r.bottom > 0 && r.top < innerHeight) view.draw(pos, t);
+      // like a dial with detents: the ring rests on its tick for the first and last 22% of each stretch and turns in between
+      const detent = x => { const k = Math.floor(x); return k + smoothstep5((x - k - 0.22) / 0.56); };
+      pos += ((s >= LOOP_AT ? LOOP_AT : detent(s)) - pos) * (1 - Math.exp(-dt * 14));
+      const ring = Math.min(pos, LOOP_AT), i = ((Math.round(ring) % 6) + 6) % 6;
+      if (i !== shown) show(i);
+      // the loop: past step 6 the ring turns back to step 1 through the twist, and the note says why
+      if (s >= LOOP_AT - 0.5 && !looped) { looped = true; view.startLoop(performance.now()); note.textContent = LOOP_NOTE; note.style.opacity = 1; }
+      else if (s < LOOP_AT - 0.6 && looped) { looped = false; note.style.opacity = 0; }
+      // at rest between two steps: settle on the nearest one, quickly (0.14 s after the scroll stops, in 0.3 s), unless the page moves under it
+      const now = performance.now(), k = Math.round(s);
+      if (!settle && now - lastScroll > 140 && s > 0.02 && s < LOOP_AT && Math.abs(s - k) > 0.03) settle = { from: scrollY, to: yOf(k), t0: now, last: scrollY };
+      if (settle) {
+        if (Math.abs(scrollY - settle.last) > 1.5) settle = null;          // someone else moved the page: let go
+        else {
+          const x = Math.min(1, (now - settle.t0) / 300), y = settle.from + (settle.to - settle.from) * (1 - Math.pow(1 - x, 3));
+          if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else window.scrollTo(0, y);
+          settle.last = scrollY;
+          if (x >= 1) settle = null;
+        }
+      }
+      if (onScreen) view.draw(ring, t);
     },
   };
 }

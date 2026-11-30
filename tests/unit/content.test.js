@@ -34,3 +34,12 @@ test('about leads with distribution, MMA stays a minor line', () => {
   assert.match(about, /MMA/);
   assert.ok(about.indexOf('MMA') > about.indexOf('New York'), 'MMA comes last, as a minor line');
 });
+
+test('Plico has a demo video, as Mantide has a live demo', async () => {
+  const { existsSync, statSync } = await import('node:fs');
+  const h = html(), plico = h.slice(h.indexOf('id="w-plico"'), h.indexOf('id="w-mantide"'));
+  assert.match(plico, /<p class="links"><a class="link" href="files\/plico-demo\.mp4">Watch the demo<\/a><\/p>/);
+  const f = new URL('../../files/plico-demo.mp4', import.meta.url);
+  assert.ok(existsSync(f), 'files/plico-demo.mp4');
+  assert.ok(statSync(f).size < 25e6, 'small enough for a phone');
+});

@@ -43,6 +43,8 @@ a { color: inherit; }
 
 /* the fixed stage behind hero and experiment */
 #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; pointer-events: none; }
+/* small things from nature, over the page: drawn only in its empty parts, never taking a click */
+#nature { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 5; pointer-events: none; }
 main { position: relative; z-index: 1; }
 .screen { position: relative; min-height: 100vh; padding: 0 var(--pad); }
 
@@ -64,7 +66,9 @@ main { position: relative; z-index: 1; }
 .exp-source { position: absolute; left: var(--pad); bottom: 32px; right: var(--pad); }
 
 /* method */
-#method { height: 100vh; overflow: hidden; background: var(--bg); display: grid; grid-template-columns: minmax(280px, 34%) 1fr; align-items: center; }
+/* the section is a stretch of page (six steps of 70vh plus half a step for the loop); its screen stays while the ring turns */
+#method { position: relative; height: calc(100vh + 6.5 * 70vh); }
+.method-sticky { position: sticky; top: 0; height: 100vh; overflow: hidden; background: var(--bg); display: grid; grid-template-columns: minmax(280px, 34%) 1fr; align-items: center; }
 #ring { position: absolute; inset: 0; width: 100%; height: 100%; }
 .method-text { position: relative; padding: 96px 0; }
 .method-text .statement { margin-top: 26px; }
@@ -80,7 +84,8 @@ main { position: relative; z-index: 1; }
 
 /* reduced motion: the experiment is one screen, the ring does not pin, the six steps are a list */
 .reduce #experiment { height: 100vh; }
-.reduce #method { height: auto; min-height: 100vh; }
+.reduce #method { height: auto; }
+.reduce .method-sticky { position: relative; height: auto; min-height: 100vh; }
 .reduce .method-q { display: none; }
 .reduce .method-list { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
 .reduce .exp-readout { opacity: 1; }
@@ -107,7 +112,7 @@ main { position: relative; z-index: 1; }
 .footer { margin-top: 80px; }
 
 @media (max-width: 760px) {
-  #method { grid-template-columns: 1fr; align-items: stretch; }
+  .method-sticky { grid-template-columns: 1fr; align-items: stretch; }
   .method-text { padding: 92px 0 0; display: flex; flex-direction: column; height: 100%; }
   .method-q { margin-top: auto; margin-bottom: 72px; min-height: 0; }
   .method-foot { position: absolute; bottom: 26px; margin: 0; }
