@@ -1,6 +1,7 @@
 // Small things from nature, full and white in dark mode (ink in light). Each is painted solid on a scratch canvas
 // (cuts like eyes, veins and stripes only cut that element) and then set on the page with its own opacity,
 // so overlapping parts never show seams.
+import { ginkgo } from './shapes.js';
 let scratch = null;
 // paint(g) draws at the origin in px, within a box of half-size `half`; the result lands at (x, y) with `alpha`
 function place(ctx, x, y, half, alpha, paint) {
@@ -50,13 +51,14 @@ export function drawAnt(ctx, x, y, a, s, gait, color, alpha) {
   });
 }
 
-// a leaf `len` px long, full: one solid shape, slightly uneven like a real one, with its short stalk; rot turns it
+// a ginkgo leaf, `len` px from the stalk to the edge of its fan, full: one solid shape with its short stalk; rot turns it
 export function drawLeaf(ctx, x, y, rot, len, color, alpha) {
   place(ctx, x, y, len * 0.9, alpha, g => {
-    const L = len / 2;
+    const { outline, attach: [ax, ay] } = ginkgo(len);
     g.rotate(rot); g.fillStyle = color; g.strokeStyle = color; g.lineCap = 'round';
-    g.beginPath(); g.moveTo(-L, 0); g.quadraticCurveTo(-L * 0.15, -len * 0.44, L, -len * 0.02); g.quadraticCurveTo(L * 0.05, len * 0.38, -L, 0); g.fill();
-    g.lineWidth = Math.max(1.1, len * 0.07); g.beginPath(); g.moveTo(-L * 0.9, 0); g.quadraticCurveTo(-L * 1.15, len * 0.02, -L * 1.45, len * 0.1); g.stroke();
+    g.beginPath(); outline.forEach(([px, py], i) => i ? g.lineTo(px, py) : g.moveTo(px, py)); g.closePath(); g.fill();
+    g.lineWidth = Math.max(1.1, len * 0.06); g.beginPath(); g.moveTo(ax + len * 0.04, ay);
+    g.quadraticCurveTo(ax - len * 0.14, ay + len * 0.02, ax - len * 0.24, ay + len * 0.08); g.stroke();
   });
 }
 

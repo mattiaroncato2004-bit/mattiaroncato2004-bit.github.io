@@ -55,3 +55,9 @@ test('there is one experiment, so it has no number and the menu says it in the s
   assert.match(h, /<p class="label">The say–do gap<\/p>/);
   assert.doesNotMatch(h, /Exp\. 0\d/);
 });
+
+test('the paper link stands alone, without the working-paper version line', () => {
+  const h = html();
+  assert.match(h, /<p class="method-foot"><a class="link" href="files\/Roncato-2026-Closing-the-Say-Do-Gap\.pdf">Read the paper<\/a><\/p>/);
+  assert.doesNotMatch(h, /Working paper v2/);
+});
