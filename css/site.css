@@ -50,6 +50,8 @@ main { position: relative; z-index: 1; }
 
 /* hero */
 #hero { display: flex; align-items: flex-end; justify-content: space-between; padding-bottom: 46px; }
+/* the one-line pitch: what Mattia brings, above his name, clear of the portrait */
+.hero-line { position: absolute; left: var(--pad); bottom: 112px; max-width: min(360px, 24vw); font-weight: 200; font-size: clamp(20px, 1.75vw, 26px); line-height: 1.3; }
 .hero-name { font-weight: 300; font-size: 12px; letter-spacing: .42em; text-transform: uppercase; position: absolute; left: var(--pad); bottom: 74px; }
 .hero-role { position: absolute; left: var(--pad); bottom: 46px; }
 .hero-avail { position: absolute; right: var(--pad); bottom: 46px; }
@@ -118,6 +120,7 @@ main { position: relative; z-index: 1; }
   .method-foot { position: absolute; bottom: 26px; margin: 0; }
   .nav { letter-spacing: .14em; }
   .hero-name { bottom: 104px; } .hero-role { bottom: 76px; } .hero-avail { left: var(--pad); right: auto; bottom: 48px; }
+  .hero-line { bottom: 140px; max-width: calc(100% - 2 * var(--pad)); font-size: 20px; }
   .exp-readout { left: var(--pad); right: auto; width: auto; }
   .readout .value { font-size: 30px; }
   .method-foot .link { white-space: nowrap; }

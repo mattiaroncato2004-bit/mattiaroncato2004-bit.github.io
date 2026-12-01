@@ -120,7 +120,7 @@ function setupMethod(lenis) {
   addEventListener('scroll', () => { lastScroll = performance.now(); }, { passive: true });
   // the settling gives way at once to the person: any wheel, finger or key cancels it
   for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(type, () => { settle = null; }, { passive: true });
-  // the menu's 'Experiments' lands on the finished experiment
+  // the menu's 'Experiment' lands on the finished experiment
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href="#experiment"]');
     if (!a) return;

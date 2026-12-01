@@ -28,8 +28,8 @@ export function drawCurves(ctx, L, P, shift, pal) {
   if (L.gap && L.bands.length === 2 && shift > 0.02) drawGap(ctx, L, shift, pal);
 }
 
-// The gap, drawn in the Do band: where behavior would be if people did what they said (the Say curve, dashed,
-// projected down from its mean), the part of it that never happens (hatched), and its size as a red dimension.
+// The gap, drawn in the Do band in the grey of the construction (no new colour): where behavior would be if people did what they said (the Say curve, dashed,
+// projected down from its mean), the part of it that never happens (hatched), and its size as a dimension.
 function drawGap(ctx, L, shift, pal) {
   const { X, SD, gap: red } = L, [S, B] = L.bands, { base, h } = B, a = Math.min(1, (shift - 0.02) * 3);
   const muS = X + S.d * SD * shift, muD = X + B.d * SD * shift, y = base - h - 26;

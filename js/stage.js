@@ -141,6 +141,6 @@ export class Stage {
       if (s && q.arrived > 0) { ctx.globalAlpha = q.arrived * (s.group === 'before' ? 0.55 : 1); ctx.drawImage(s.group === 'before' ? before : after, q.x - r, q.y - r, 2 * r, 2 * r); }
     }
     ctx.globalAlpha = 1;
-    drawCurves(ctx, { X: exp.X, SD: exp.SD, gap: pal.accents[5], bands: exp.bands.map((B, i) => ({ ...B, color: i ? pal.accents[2] : pal.ink })) }, progress, this.shift, pal);
+    drawCurves(ctx, { X: exp.X, SD: exp.SD, gap: pal.mute, bands: exp.bands.map((B, i) => ({ ...B, color: i ? pal.accents[2] : pal.ink })) }, progress, this.shift, pal);
   }
 }

@@ -43,3 +43,15 @@ test('Plico has a demo video, as Mantide has a live demo', async () => {
   assert.ok(existsSync(f), 'files/plico-demo.mp4');
   assert.ok(statSync(f).size < 25e6, 'small enough for a phone');
 });
+
+test('the opening says in one line what Mattia brings, in his CV words', () => {
+  const h = html(), hero = visibleText(h.slice(h.indexOf('id="hero"'), h.indexOf('id="experiment"')));
+  assert.match(hero, /Growth and product marketing, from customer interviews to a story that works\./);
+});
+
+test('there is one experiment, so it has no number and the menu says it in the singular', () => {
+  const h = html();
+  assert.match(h, /<a href="#experiment">Experiment<\/a>/);
+  assert.match(h, /<p class="label">The say–do gap<\/p>/);
+  assert.doesNotMatch(h, /Exp\. 0\d/);
+});

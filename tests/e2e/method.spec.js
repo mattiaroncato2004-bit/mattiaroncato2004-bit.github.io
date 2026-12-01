@@ -78,7 +78,7 @@ test('the loop closes after step 6: the note appears and the ring is back on ste
   await expect(page.locator('#q-name')).toHaveText(`Step 1 · ${STEP_NAMES[0]}`);
 });
 
-test('the menu: Paper lands on step 1, Contact and Experiments go where they say', async ({ page }) => {
+test('the menu: Paper lands on step 1, Contact and Experiment go where they say', async ({ page }) => {
   await page.goto('/'); await ready(page);
   await page.click('nav a[href="#method"]'); await page.waitForTimeout(1300);
   await expect(page.locator('#q-name')).toHaveText(`Step 1 · ${STEP_NAMES[0]}`);
