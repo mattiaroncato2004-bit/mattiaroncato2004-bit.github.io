@@ -94,7 +94,7 @@ function boot() {
 // When the scroll comes to rest between two steps, it settles on the nearest one.
 const LOOP_AT = 6, RUN = 6.5;   // six steps, the loop closed at 6, half a step to see it before the page moves on
 function setupMethod(lenis) {
-  const sec = $('method'), qName = $('q-name'), qText = $('q-text'), note = $('loop-note');
+  const sec = $('method'), qName = $('q-name'), qText = $('q-text'), qMetric = $('q-metric'), note = $('loop-note');
   const view = new RingView($('ring'), currentTheme());
   if (reduce) view.t0 = -1e9;
   const leader = () => { if (reduce || isMobile()) return null; const q = document.querySelector('.method-q').getBoundingClientRect(), s = $('ring').getBoundingClientRect(); return Math.min(q.right, q.left + 420) - s.left + 16; };
@@ -105,10 +105,10 @@ function setupMethod(lenis) {
   let shown = -1, timer = 0;
   const show = (i, animate = true) => {
     const st = STEPS[i], colour = palette(currentTheme()).accents[st.accent];
-    const apply = () => { qName.textContent = `Step ${i + 1} · ${st.name}`; renderKeyword(qText, st.question, st.key, colour); qName.style.opacity = qText.style.opacity = 1; };
+    const apply = () => { qName.textContent = `Step ${i + 1} · ${st.name}`; renderKeyword(qText, st.question, st.key, colour); qMetric.textContent = `Measured by · ${st.metric}`; qName.style.opacity = qText.style.opacity = qMetric.style.opacity = 1; };
     shown = i; clearTimeout(timer);
     if (!animate) return apply();
-    qName.style.opacity = qText.style.opacity = 0; timer = setTimeout(apply, 150);
+    qName.style.opacity = qText.style.opacity = qMetric.style.opacity = 0; timer = setTimeout(apply, 150);
   };
   show(0, false);
 

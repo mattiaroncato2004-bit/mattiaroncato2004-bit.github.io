@@ -27,9 +27,10 @@ test('sections and canvases', () => {
     assert.match(h, new RegExp(`id="${id}"`), id);
 });
 
-test('about leads with distribution, MMA stays a minor line', () => {
+test('the About is the CV one (humble scientist, 4/12), MMA stays a minor line', () => {
   const h = html(), about = visibleText(h.slice(h.indexOf('id="about"'), h.indexOf('id="contact"')));
-  assert.match(about, /As AI makes building faster, distribution becomes the edge/);
+  assert.match(about, /Both taught me to watch what customers do, not only what they say\./);
+  assert.match(about, /test changes with a stop rule written before the test/);
   assert.doesNotMatch(about, /universal basic income/);
   assert.match(about, /MMA/);
   assert.ok(about.indexOf('MMA') > about.indexOf('New York'), 'MMA comes last, as a minor line');
@@ -56,8 +57,23 @@ test('there is one experiment, so it has no number and the menu says it in the s
   assert.doesNotMatch(h, /Exp\. 0\d/);
 });
 
-test('the paper link stands alone, without the working-paper version line', () => {
+test('the paper link has no version line, only the limit of the method, as the paper says it', () => {
   const h = html();
-  assert.match(h, /<p class="method-foot"><a class="link" href="files\/Roncato-2026-Closing-the-Say-Do-Gap\.pdf">Read the paper<\/a><\/p>/);
-  assert.doesNotMatch(h, /Working paper v2/);
+  assert.match(h, /<p class="method-foot"><a class="link" href="files\/Roncato-2026-Closing-the-Say-Do-Gap\.pdf">Read the paper<\/a><span class="method-limit">A synthesis, not a tested framework\. The next step is to apply it inside a startup\.<\/span><\/p>/);
+  assert.doesNotMatch(h, /Working paper v\d/);
+});
+
+test('every step shows the metric that tells whether it worked', () => {
+  const h = html();
+  assert.match(h, /<p class="label q-metric" id="q-metric">Measured by · Target behavior in a time window<\/p>/);
+  assert.equal((h.match(/<small>Measured by · /g) || []).length, 6);
+});
+
+test('humble scientist (4/12): no boasts, no Plico interviews, Plico is a pilot', () => {
+  const text = visibleText(html());
+  for (const bad of [/interviews with accounting firms/i, /Veneto/, /within a week/, /it sucked/, /four weeks/, /one afternoon/, /obsessed/i, /good taste/, /distribution becomes the edge/, /Claude Code|Agent SDK|MCP/])
+    assert.doesNotMatch(text, bad);
+  const h = html(), plico = visibleText(h.slice(h.indexOf('id="w-plico"'), h.indexOf('id="w-mantide"')));
+  assert.match(plico, /Done A competitive analysis of nine products on the Italian market\./);
+  assert.match(plico, /Not yet A real firm\. Plico is still a pilot\./);
 });

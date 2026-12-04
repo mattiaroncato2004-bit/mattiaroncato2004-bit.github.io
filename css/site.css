@@ -78,11 +78,13 @@ main { position: relative; z-index: 1; }
 .method-q .question { font-weight: 200; font-size: clamp(22px, 1.9vw, 26px); line-height: 1.32; margin-top: 12px; max-width: 400px; }
 .kw-mark { position: relative; font-weight: 300; white-space: nowrap; }
 .kw-mark svg { position: absolute; left: -5px; bottom: -9px; overflow: visible; pointer-events: none; }
-#q-name, #q-text { transition: opacity .35s ease; }
+#q-name, #q-text, #q-metric { transition: opacity .35s ease; }
+.q-metric { margin-top: 18px; }
 .loop-note { font-size: 15px; line-height: 1.4; color: var(--a0); margin-top: 18px; max-width: 380px; opacity: 0; transition: opacity .9s ease; }
 .method-list { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; list-style: none; margin-top: 36px; max-width: 460px; }
 .method-list li { font-weight: 200; font-size: 18px; line-height: 1.35; margin-bottom: 16px; }
-.method-list li span { display: block; font-size: 11px; font-weight: 300; letter-spacing: .26em; text-transform: uppercase; color: var(--mute); margin-bottom: 4px; }
+.method-list li span, .method-list li small { display: block; font-size: 11px; font-weight: 300; letter-spacing: .26em; text-transform: uppercase; color: var(--mute); margin-bottom: 4px; }
+.method-list li small { margin: 6px 0 0; }
 
 /* reduced motion: the experiment is one screen, the ring does not pin, the six steps are a list */
 .reduce #experiment { height: 100vh; }
@@ -92,7 +94,8 @@ main { position: relative; z-index: 1; }
 .reduce .method-list { position: static; width: auto; height: auto; overflow: visible; clip-path: none; white-space: normal; }
 .reduce .exp-readout { opacity: 1; }
 .method-foot { margin-top: 40px; display: flex; gap: 2em; align-items: baseline; }
-.method-foot .link { font-size: 15px; }
+.method-foot .link { font-size: 15px; white-space: nowrap; }
+.method-limit { font-size: 13px; line-height: 1.45; color: var(--mute); max-width: 330px; }
 
 /* work */
 .work, .about, .contact { position: relative; padding: 120px var(--pad) 80px; background: var(--bg); }
@@ -101,6 +104,10 @@ main { position: relative; z-index: 1; }
 .work-text h3 { font-weight: 200; font-size: clamp(32px, 3.2vw, 46px); letter-spacing: -.01em; }
 .work-text .label { margin: 10px 0 22px; }
 .work-text p:not(.label) { font-size: 16px; line-height: 1.55; max-width: 520px; margin-bottom: 12px; }
+/* the work as a lab note: what is done, what is not yet */
+.lab { display: grid; grid-template-columns: 72px 1fr; column-gap: 14px; row-gap: 10px; max-width: 520px; margin: 18px 0 16px; }
+.work-text .lab dt.label { margin: 0; padding-top: 5px; }
+.lab dd { font-size: 16px; line-height: 1.55; margin: 0; }
 .links .link + .link { margin-left: 1.6em; }
 .sketch { width: 100%; aspect-ratio: 4 / 3; }
 
@@ -118,6 +125,8 @@ main { position: relative; z-index: 1; }
   .method-text { padding: 92px 0 0; display: flex; flex-direction: column; height: 100%; }
   .method-q { margin-top: auto; margin-bottom: 72px; min-height: 0; }
   .method-foot { position: absolute; bottom: 26px; margin: 0; }
+  .method-limit { display: none; }   /* on a phone the screen is full: the limit stays on the desktop and in the paper */
+  .q-metric { letter-spacing: .12em; }
   .nav { letter-spacing: .14em; }
   .hero-name { bottom: 104px; } .hero-role { bottom: 76px; } .hero-avail { left: var(--pad); right: auto; bottom: 48px; }
   .hero-line { bottom: 140px; max-width: calc(100% - 2 * var(--pad)); font-size: 20px; }

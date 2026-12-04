@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 // scrolls (slow, fast, without stopping, with pauses, anywhere on the screen), it behaves the same.
 
 const ready = page => page.waitForFunction(() => document.querySelector('#stage')?.dataset.box);
-const STEP_NAMES = ['Frame the question', 'Diagnose the barrier', 'Position the offer', 'Map the path', 'Test before and while building', 'Quantify, then qualify'];
+const STEP_NAMES = ['Frame the question', 'Diagnose the barrier', 'Position the offer', 'Map the path', 'Test the change', 'Quantify, then qualify'];
 // the scroll position where step k (0..6, 6 = the loop closed) rests
 const stepY = (page, k) => page.evaluate(k => { const s = document.getElementById('method'); return s.offsetTop + k / 6.5 * (s.offsetHeight - innerHeight); }, k);
 const stepNow = page => page.evaluate(() => document.getElementById('q-name').textContent.replace(/^Step (\d).*/, '$1') - 1);

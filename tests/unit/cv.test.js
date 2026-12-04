@@ -15,7 +15,9 @@ test('the public CV is the generic one', { skip: !existsSync(LIB) && 'pypdf not 
   assert.match(text, /Open to New York, San Francisco and Europe/);
   assert.match(text, /Available Jan–May 2027/);
   for (const bad of [/unpaid/i, /\+39/, /universal basic income/]) assert.doesNotMatch(text, bad);
-  assert.match(text, /As AI makes building faster, distribution becomes the edge/);   // the About matches the site (30/11)
+  assert.match(text, /Both taught me to watch what customers do, not only what they say/);   // the About matches the site (4/12, humble scientist)
   assert.match(text, /In my free time I train MMA/);
+  assert.match(text, /Still a pilot/);
+  for (const bad of [/Veneto/, /distribution becomes the edge/, /four weeks/, /one afternoon/, /Voxel/]) assert.doesNotMatch(text, bad);
   for (const w of privateWords()) assert.ok(!text.includes(w), 'private word in the CV');
 });
