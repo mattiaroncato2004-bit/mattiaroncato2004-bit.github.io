@@ -71,6 +71,9 @@ export function tear(beads, { seed = 1, maxRows = 11 } = {}) {
     cut.set(x, b.hy - Math.floor(Math.pow(r(), 1.4) * maxRows));
   }
   const kept = beads.filter(b => !(cut.has(b.hx) && b.hy > cut.get(b.hx)));
-  const edge = [...cut.entries()].map(([x, y]) => ({ x, y }));
+  // each strand hangs from the last bead left in its column and takes its tone, so shirt and fringe are one black garment
+  const at = new Map(kept.map(b => [b.hx + ',' + b.hy, b]));
+  const edge = [...cut.entries()].map(([x, y]) => ({ x, y, tone: at.get(x + ',' + y)?.tone ?? 0 }));
   return { kept, edge };
 }
+

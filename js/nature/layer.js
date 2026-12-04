@@ -1,10 +1,10 @@
 // Small things from nature across the page, on one transparent layer over it that never takes a click.
 // Each lives in an empty part of its section, measured on the page every frame, so it never sits on text:
-// a leaf now and then on either side of the portrait and beside the About, a tuft of grass growing under each
+// leaves falling, two or three at a time, on either side of the portrait and beside the About, a tuft of grass growing under each
 // work out of its line (on the right of the first, on the left of the second), ants walking on the contact lines. The method's strip has its own ants and birds.
 import { palette, currentTheme } from '../lib/theme.js';
 import { clamp01 } from '../lib/geom.js';
-import { leafFall, antsOnLine, grow } from './paths.js';
+import { leavesIn, antsOnLine, grow } from './paths.js';
 import { drawAnt, drawLeaf, drawGrass } from './draw.js';
 
 const $ = id => document.getElementById(id);
@@ -43,13 +43,12 @@ export class NatureLayer {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, this.W, this.H);
     const report = this.frame++ % 6 === 0;
 
-    // a leaf falls now and then through the empty zones
+    // leaves fall through the empty zones, two or three at a time
     const zones = this.zones();
     zones.forEach((z, i) => {
       if (!onScreen({ top: z.y, bottom: z.y + z.h, left: z.x, right: z.x + z.w })) return;
       if (this.still) return;
-      const lf = leafFall(tn, { seed: 3 + i * 4 });
-      if (lf) drawLeaf(ctx, z.x + z.w * lf.x, z.y + z.h * lf.y, lf.rot, 17 * lf.s, ink, 0.9 * lf.alpha);
+      for (const lf of leavesIn(tn, 3 + i * 4)) drawLeaf(ctx, z.x + z.w * lf.x, z.y + z.h * lf.y, lf.rot, 17 * lf.s, ink, 0.9 * lf.alpha);
     });
 
     // a tuft of grass growing out of each work's line (the line above it is its ground), as the work comes on screen:

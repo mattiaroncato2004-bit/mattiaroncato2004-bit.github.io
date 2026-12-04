@@ -1,14 +1,22 @@
-// Long, ragged threads hanging from the torn garment. Verlet physics, pure.
+// The fringe hanging from the torn garment: strands of beads, ragged at the bottom. Verlet physics, pure.
+// Shirt and fringe are one black garment (Mattia, 1 Dec 2026): a strand carries on the column of the shirt it hangs from,
+// a bead on every knot, one cell apart, in the tone of that column's last bead; strands of medium length, none trailing far.
 import { rng } from '../lib/geom.js';
 
-export function makeStrands(edge, { seed = 1, maxLen = 70, seg = 7 } = {}) {
+// knots one cell apart, so the fringe stays on the grid of the shirt
+export const strandSeg = cell => cell;
+// the bead on knot k of n: the size of the shirt bead above at the top, a quarter smaller at the end
+export const beadRadius = (k, n, unit) => unit * (1 - 0.25 * k / Math.max(n, 1));
+// a dark shirt tone, for a point that comes without one (an older cached portrait.js): the strand stays visible, never NaN
+const SHIRT_TONE = 0.15;
+
+export function makeStrands(edge, { seed = 1, maxLen = 30, seg = 7 } = {}) {
   const r = rng(seed);
   return edge.map((a, i) => {
-    const n = 3 + Math.floor(Math.pow(r(), 2.2) * maxLen), s = seg * (0.93 + r() * 0.3);
+    const n = 6 + Math.floor(Math.pow(r(), 1.3) * maxLen), s = seg;   // exactly one cell: the fringe stays on the grid of the shirt
     const pts = [];
     for (let k = 0; k <= n; k++) pts.push({ x: a.x, y: a.y + k * s, px: a.x, py: a.y + k * s });
-    const bare = r() < 0.22, accent = n > 22 && r() < 0.35 ? i % 6 : null, alpha = 0.45 + r() * 0.55;
-    return { anchor: { x: a.x, y: a.y }, pts, seg: s, bare, accent, alpha, seed: i };
+    return { anchor: { x: a.x, y: a.y }, pts, seg: s, tone: a.tone ?? SHIRT_TONE, seed: i };
   });
 }
 
@@ -20,7 +28,7 @@ export function stepStrands(strands, dt, pointer, t) {
     for (let k = 1; k < P.length; k++) {
       const p = P[k], vx = (p.x - p.px) * 0.985, vy = (p.y - p.py) * 0.985;
       p.px = p.x; p.py = p.y;
-      p.x += vx + Math.sin(t * 0.9 + S.seed * 0.37 + k * 0.15) * 0.035 * f;
+      p.x += vx + Math.sin(t * 0.9 + S.seed * 0.08 + k * 0.15) * 0.022 * f;   // neighbours sway together, like cloth, so they do not cross
       p.y += vy + 0.32 * f;
       if (pointer) {
         const dx = p.x - pointer.x, dy = p.y - pointer.y, d2 = dx * dx + dy * dy;

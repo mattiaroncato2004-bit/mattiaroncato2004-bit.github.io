@@ -1,6 +1,6 @@
 // The fixed canvas behind the hero and the experiment. The same beads are the portrait and, later, the people of the experiment.
-import { makeStrands, stepStrands } from './hero/fringe.js';
-import { beadSprite, accentSprite, glintSprite } from './lib/draw.js';
+import { makeStrands, stepStrands, beadRadius, strandSeg } from './hero/fringe.js';
+import { beadSprite, glintSprite } from './lib/draw.js';
 import { palette } from './lib/theme.js';
 import { peoplePlot } from './experiment/dist.js';
 import { assignTargets, beadPosition } from './experiment/morph.js';
@@ -35,8 +35,8 @@ export class Stage {
       const hx = X0 + (b.hx + 0.5) * cell, hy = Y0 + (b.hy + 0.5) * cell;
       return { ...b, hx, hy, x: hx, y: hy, vx: 0, vy: 0 };
     });
-    const edge = this.edgeSrc.map(p => ({ x: X0 + (p.x + 0.5) * cell, y: Y0 + (p.y + 1) * cell }));
-    this.strands = makeStrands(this.mobile ? edge.filter((_, i) => i % 2 === 0) : edge, { seed: 11, maxLen: this.mobile ? 40 : 70, seg: 6.6 * k });
+    const edge = this.edgeSrc.map(p => ({ x: X0 + (p.x + 0.5) * cell, y: Y0 + (p.y + 0.5) * cell, tone: p.tone }));   // hung from the centre of the last bead, so the knots fall on the rows below
+    this.strands = makeStrands(edge, { seed: 11, maxLen: this.mobile ? 20 : 30, seg: strandSeg(cell) });   // every strand, so the fringe is full
     if (this.still) for (let i = 0; i < 240; i++) stepStrands(this.strands, 1 / 60, null, i / 60);   // let the fringe settle, then it stays still
     this.layoutExperiment();
   }
@@ -91,23 +91,14 @@ export class Stage {
       ctx.drawImage(glint, x + dx * o - s / 2, y + dy * o - s / 2, s, s);
     };
 
-    // fringe: threads first, beads on them
+    // fringe: the shirt carried on, in its own black
     if (fringeAlpha > 0 && !this.still) stepStrands(this.strands, dt, f > 0 ? null : this.pointer, t / 1000);
-    for (const S of fringeAlpha > 0 ? this.strands : []) {
-      const P = S.pts, n = P.length - 1;
-      ctx.globalAlpha = S.alpha * fringeAlpha; ctx.strokeStyle = theme === 'dark' ? 'rgba(230,225,215,.28)' : 'rgba(30,30,32,.35)'; ctx.lineWidth = 0.7;
-      ctx.beginPath(); ctx.moveTo(P[0].x, P[0].y); for (let k = 1; k <= n; k++) ctx.lineTo(P[k].x, P[k].y); ctx.stroke();
-      for (let k = 1; k <= n; k++) {
-        const last = k === n, h = Math.sin((S.seed * 53 + k) * 12.9898) * 43758.5453 % 1;
-        if (S.bare && !last && k > 3) continue;
-        if (!last && Math.abs(h) < 0.35) continue;
-        const p = P[k], r = 2.5 * this.k * (1 - 0.55 * k / Math.max(n, 1));
-        let spr;
-        if (last && S.accent != null) spr = accentSprite(pal.accents[S.accent]);
-        else { const m = Math.abs(Math.sin((S.seed * 31 + k) * 78.233) * 43758.5453 % 1); spr = beadSprite(m < 0.3 ? 'ceramic' : m < 0.42 ? 'glass' : 'metal', theme); }
-        ctx.globalAlpha = fringeAlpha; ctx.drawImage(spr, p.x - r, p.y - r, 2 * r, 2 * r);
-      }
+    for (const S of fringeAlpha > 0 ? this.strands : []) {   // no thread: beads only, like the shirt
+      const P = S.pts, n = P.length - 1, { r: r0, a } = this.look({ tone: S.tone, material: 'metal' }), spr = beadSprite('metal', theme);
+      ctx.globalAlpha = a * fringeAlpha;
+      for (let k = 1; k <= n; k++) { const p = P[k], r = beadRadius(k, n, r0); ctx.drawImage(spr, p.x - r, p.y - r, 2 * r, 2 * r); }
     }
+    ctx.globalAlpha = 1;
 
     if (f > 0) { this.renderCrowd(f, progress, pal, light, glint); return; }
 
@@ -119,11 +110,17 @@ export class Stage {
         if (d2 < RP * RP) { const d = Math.sqrt(d2) || 1, f = (1 - d / RP) * 2; b.vx += dx / d * f; b.vy += dy / d * f; }
       }
       b.vx += (b.hx - b.x) * 0.06; b.vy += (b.hy - b.y) * 0.06; b.vx *= 0.82; b.vy *= 0.82; b.x += b.vx; b.y += b.vy;
-      const pres = theme === 'dark' ? Math.pow(b.tone, 0.8) : Math.pow(1 - b.tone, 0.7), r = this.cell * 0.52 * (0.5 + 0.5 * pres), a = 0.2 + 0.8 * pres;
-      ctx.globalAlpha = a; ctx.drawImage(beadSprite(b.material, theme), b.x - r, b.y - r, 2 * r, 2 * r);
-      if (b.material === 'metal') shine(b.x, b.y, r, 0.35 + 0.65 * a);
+      const { r, a, m } = this.look(b);
+      ctx.globalAlpha = a; ctx.drawImage(beadSprite(m, theme), b.x - r, b.y - r, 2 * r, 2 * r);
+      if (m === 'metal') shine(b.x, b.y, r, 0.35 + 0.65 * a);
     }
     ctx.globalAlpha = 1;
+  }
+
+  // how a portrait bead looks, from its tone in the photo; the fringe borrows the look of the shirt bead it hangs from
+  look(b) {
+    const pres = this.theme === 'dark' ? Math.pow(b.tone, 0.8) : Math.pow(1 - b.tone, 0.7);
+    return { r: this.cell * 0.52 * (0.5 + 0.5 * pres), a: 0.2 + 0.8 * pres, m: b.material };
   }
 
   renderCrowd(f, progress, pal, light, glint) {
@@ -135,9 +132,8 @@ export class Stage {
       const target = s && { x: s.x + (s.group === 'after' ? exp.bands[s.band].d * exp.SD * this.shift : 0), y: s.y };
       const q = beadPosition(b, target, f);
       if (q.alpha <= 0.01) continue;
-      const pres = theme === 'dark' ? Math.pow(b.tone, 0.8) : Math.pow(1 - b.tone, 0.7);
-      const r0 = this.cell * 0.52 * (0.5 + 0.5 * pres), a0 = 0.2 + 0.8 * pres, r = r0 + (dotR - r0) * q.arrived;
-      if (q.arrived < 1) { ctx.globalAlpha = q.alpha * a0 * (1 - q.arrived); ctx.drawImage(beadSprite(b.material, theme), q.x - r, q.y - r, 2 * r, 2 * r); }
+      const { r: r0, a: a0, m } = this.look(b), r = r0 + (dotR - r0) * q.arrived;
+      if (q.arrived < 1) { ctx.globalAlpha = q.alpha * a0 * (1 - q.arrived); ctx.drawImage(beadSprite(m, theme), q.x - r, q.y - r, 2 * r, 2 * r); }
       if (s && q.arrived > 0) { ctx.globalAlpha = q.arrived * (s.group === 'before' ? 0.55 : 1); ctx.drawImage(s.group === 'before' ? before : after, q.x - r, q.y - r, 2 * r, 2 * r); }
     }
     ctx.globalAlpha = 1;

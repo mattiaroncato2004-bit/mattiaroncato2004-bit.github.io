@@ -14,6 +14,18 @@ export function leafFall(tSec, { seed = 1, period = 16, dur = 10 } = {}) {
   return { x, y: k, rot, alpha: clamp01(alpha), s: 0.85 + r() * 0.35 };
 }
 
+// The leaves of one zone (Mattia, 1 Dec 2026: «più foglie»): `n` leaves, each with its own path (seed + 50 j),
+// spread evenly over the 16 s period, so two or three are falling at a time and the zone is never left empty.
+// leafFall times a leaf by tSec + 0.37 seed: the offset cancels the seed's share and adds j/n of a period.
+export function leavesIn(tSec, seed, n = 3) {
+  const out = [];
+  for (let j = 0; j < n; j++) {
+    const off = (((j * (16 / n - 0.37 * 50)) % 16) + 16) % 16, lf = leafFall(tSec + off, { seed: seed + 50 * j });
+    if (lf) out.push(lf);
+  }
+  return out;
+}
+
 // Ants walking along a line `width` px long, at `speed` px a second, alternately right and left, wrapping round.
 export function antsOnLine(tSec, width, { n = 2, speed = 22 } = {}) {
   const span = width + 40;

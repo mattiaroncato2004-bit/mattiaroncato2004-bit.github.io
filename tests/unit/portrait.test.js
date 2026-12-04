@@ -50,3 +50,14 @@ test('a vertical photo keeps the top of the head', async () => {
   const top = Math.min(...beads.map(b => b.hy));
   assert.ok(top > 2 && top < 12, `head starts at row ${top}: 0 means it is cut off`);
 });
+
+test('the fringe hangs from the last bead of each torn column and takes its tone', () => {
+  const beads = [];
+  for (let y = 0; y < 30; y++) for (let x = 0; x < 20; x++) beads.push({ hx: x, hy: y, tone: 0.1 + 0.001 * (x + y), region: 'garment' });
+  const { kept, edge } = tear(beads, { seed: 5, maxRows: 6 });
+  assert.ok(edge.length > 0);
+  for (const e of edge) {
+    const last = kept.filter(b => b.hx === e.x).reduce((a, b) => (b.hy > a.hy ? b : a));
+    assert.equal(e.y, last.hy); assert.equal(e.tone, last.tone);
+  }
+});

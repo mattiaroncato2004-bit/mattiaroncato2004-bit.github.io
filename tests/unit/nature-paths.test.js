@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { leafFall, antsOnLine, grow } from '../../js/nature/paths.js';
+import { leafFall, leavesIn, antsOnLine, grow } from '../../js/nature/paths.js';
 
 test('a leaf falls now and then: inside its zone, deterministic, swaying and turning, then gone', () => {
   let falling = 0, gone = 0;
@@ -33,4 +33,17 @@ test('the grass grows as its work comes on screen, and sinks back when it leaves
   assert.equal(grow(1), 1);
   assert.ok(grow(0.55) > 0 && grow(0.55) < 1);
   assert.ok(grow(0.7) > grow(0.55));
+});
+
+test('more leaves: up to three fall at a time in each zone, usually two or more, and the zone is never left empty', () => {
+  let empty = 0, many = 0, n = 0;
+  for (let t = 0; t < 160; t += 0.1) {
+    const ls = leavesIn(t, 3); n++;
+    assert.ok(ls.length <= 3, `${ls.length} at ${t}`);
+    if (!ls.length) empty++; if (ls.length >= 2) many++;
+  }
+  assert.ok(empty / n < 0.02, `empty ${(empty / n).toFixed(2)}`);
+  assert.ok(many / n > 0.6, `two or more ${(many / n).toFixed(2)}`);
+  const t2 = Array.from({ length: 200 }, (_, i) => i * 0.5).find(t => leavesIn(t, 3).length >= 2), [a, b] = leavesIn(t2, 3);
+  assert.notEqual(a.x, b.x, 'two leaves falling together each have their own path');
 });
